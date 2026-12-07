@@ -1,9 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { PRODUCT_GOALS, productGoal } from "@/lib/productGoals";
+import {
+  PRODUCT_CATEGORIES,
+  PRODUCT_GOALS,
+  productGoal,
+  subcategoriesForCategory,
+} from "@/lib/productGoals";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
 import {
   Package,
   ShoppingBag,
@@ -17,22 +21,58 @@ import {
   LogOut,
   KeyRound,
   UserCheck,
-  Check,
   Clock,
+  RefreshCw,
+  BarChart3,
 } from "lucide-react";
+import AdminAnalyticsPanel from "@/components/AdminAnalyticsPanel";
 
-const CATEGORIES = [
-  "Proteinlar",
-  "Geynerlar",
-  "Kreatin",
-  "BCAA & Aminolar",
-  "Energiya & Pump",
-  "Vitaminlar",
-  "Yog‘ erituvchilar",
-  "Tiklanish & Kuch",
-];
+const CATEGORIES = [...PRODUCT_CATEGORIES];
 
-function formatOrderDateTime(dateStr?: string) {
+type StoreId = string | number;
+type AdminProduct = {
+  id: StoreId;
+  title: string;
+  brand?: string;
+  goal?: string | null;
+  category?: string;
+  subcategory?: string | null;
+  description?: string | null;
+  description_ru?: string | null;
+  price: number | string;
+  old_price?: number | string | null;
+  flavor?: string;
+  weight_volume?: string;
+  badge?: string | null;
+  image_url?: string;
+  stock?: number | null;
+  in_stock?: boolean | null;
+  needs_enrichment?: boolean | null;
+};
+type BillzSyncState = {
+  last_synced_at?: string | null;
+  last_status?: string | null;
+  last_message?: string | null;
+  synced_count?: number;
+};
+type AdminOrder = {
+  id: StoreId;
+  customer_name: string;
+  customer_phone: string;
+  shipping_address: string | null;
+  total_amount: number | string;
+  created_at: string | null;
+  items: { title: string; quantity: number; price: number }[] | null;
+};
+
+async function adminRequest(path: string, init?: RequestInit) {
+  const res = await fetch("/api/admin/" + path, init);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+
+function formatOrderDateTime(dateStr?: string | null) {
   if (!dateStr) return "Vaqt ko‘rsatilmagan";
   try {
     const d = new Date(dateStr);
@@ -60,17 +100,24 @@ export default function AdminDashboard() {
   const [passwordInput, setPasswordInput] = useState("");
   const [authError, setAuthError] = useState("");
 
-  const [activeTab, setActiveTab] = useState<"products" | "orders">("products");
+  const [activeTab, setActiveTab] = useState<
+    "products" | "orders" | "analytics"
+  >("products");
 
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<AdminProduct[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(false);
-  const [goalColumnAvailable,setGoalColumnAvailable]=useState(false);
+  const [productError, setProductError] = useState("");
+  const [goalColumnAvailable, setGoalColumnAvailable] = useState(false);
+  const [syncState, setSyncState] = useState<BillzSyncState | null>(null);
+  const [syncingBillz, setSyncingBillz] = useState(false);
+  const [onlyIncomplete, setOnlyIncomplete] = useState(false);
 
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
+  const [orderError, setOrderError] = useState("");
 
   // Tahrirlanayotgan tovar ID si (agar null bo'lsa yangi tovar qo'shish rejimida bo'ladi)
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<StoreId | null>(null);
 
   // Tovar formasi
   const [formData, setFormData] = useState({
@@ -78,12 +125,16 @@ export default function AdminDashboard() {
     brand: "",
     goal: "",
     category: "Proteinlar",
+    subcategory: "",
     price: "",
     old_price: "",
+    stock: "",
     flavor: "",
     weight_volume: "",
     badge: "",
     image_url: "",
+    description: "",
+    description_ru: "",
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -132,30 +183,73 @@ export default function AdminDashboard() {
   const handleLogout = async () => {
     await fetch("/api/admin/session", { method: "DELETE" });
     setIsAuthenticated(false);
+    setProducts([]);
+    setOrders([]);
     setLoginInput("");
     setPasswordInput("");
   };
 
   async function loadProducts() {
-    const goalCheck=await supabase.from("products").select("goal").limit(1);
-    setGoalColumnAvailable(!goalCheck.error);
     setLoadingProducts(true);
-    const { data, error } = await supabase
-      .from("products")
-      .select("*")
-      .order("id", { ascending: false });
-    if (!error && data) setProducts(data);
-    setLoadingProducts(false);
+    setProductError("");
+    try {
+      const { products, goalColumnAvailable, syncState } =
+        await adminRequest("products");
+      setGoalColumnAvailable(goalColumnAvailable);
+      setProducts(products);
+      setSyncState(syncState || null);
+    } catch (error) {
+      setProductError(
+        error instanceof Error
+          ? error.message
+          : "Mahsulotlarni yuklab bo‘lmadi.",
+      );
+    } finally {
+      setLoadingProducts(false);
+    }
+  }
+
+  async function handleBillzSync(full = false) {
+    if (syncingBillz) return;
+    setSyncingBillz(true);
+    try {
+      const res = await fetch(`/api/billz/sync${full ? "?full=1" : ""}`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "BILLZ sinxronizatsiyada xatolik");
+      }
+      await loadProducts();
+      alert(
+        `BILLZ sinxronlandi: ${data.updated} ta yangilandi, ${data.inserted} ta yangi tovar tortildi.`,
+      );
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : "BILLZ sinxronizatsiyada xatolik",
+      );
+    } finally {
+      setSyncingBillz(false);
+    }
   }
 
   async function loadOrders() {
     setLoadingOrders(true);
-    const { data, error } = await supabase
-      .from("orders")
-      .select("*")
-      .order("id", { ascending: false });
-    if (!error && data) setOrders(data);
-    setLoadingOrders(false);
+    setOrderError("");
+    try {
+      const { orders } = await adminRequest("orders");
+      setOrders(orders);
+    } catch (error) {
+      setOrderError(
+        error instanceof Error
+          ? error.message
+          : "Buyurtmalarni yuklab bo‘lmadi.",
+      );
+    } finally {
+      setLoadingOrders(false);
+    }
   }
 
   // Formani tozalash
@@ -166,29 +260,38 @@ export default function AdminDashboard() {
       brand: "",
       goal: "",
       category: "Proteinlar",
+      subcategory: "",
       price: "",
       old_price: "",
+      stock: "",
       flavor: "",
       weight_volume: "",
       badge: "",
       image_url: "",
+      description: "",
+      description_ru: "",
     });
   };
 
   // Tahrirlashni boshlash (ma'lumotlarni formaga joylash)
-  const handleStartEdit = (item: any) => {
+  const handleStartEdit = (item: AdminProduct) => {
     setEditingId(item.id);
     setFormData({
       title: item.title || "",
       brand: item.brand || "",
       goal: item.goal || "",
       category: item.category || "Proteinlar",
+      subcategory: item.subcategory || "",
       price: item.price ? String(item.price) : "",
       old_price: item.old_price ? String(item.old_price) : "",
+      stock:
+        typeof item.stock === "number" ? String(item.stock) : "",
       flavor: item.flavor || "",
       weight_volume: item.weight_volume || "",
       badge: item.badge || "",
       image_url: item.image_url || "",
+      description: item.description || "",
+      description_ru: item.description_ru || "",
     });
     // Formani ko'rish uchun sahifani yuqoriga surish
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -204,63 +307,63 @@ export default function AdminDashboard() {
 
     if (submitting) return;
     setSubmitting(true);
+    const parsedStock =
+      formData.stock.trim() === "" ? null : Number(formData.stock);
     const payload = {
       title: formData.title,
       brand: formData.brand.trim() || "Standart",
-      ...(formData.goal || products.some((p) => "goal" in p)
+      ...(goalColumnAvailable
         ? { goal: formData.goal || null }
         : {}),
       category: formData.category,
+      subcategory: formData.subcategory || null,
       price: Number(formData.price),
       old_price: formData.old_price ? Number(formData.old_price) : null,
+      ...(parsedStock !== null ? { stock: parsedStock } : {}),
       flavor: formData.flavor || "Standart",
       weight_volume: formData.weight_volume || "1 dona",
       badge: formData.badge || null,
       image_url: formData.image_url || "/product-placeholder.svg",
+      description: formData.description.trim() || null,
+      description_ru: formData.description_ru.trim() || null,
+      ...(formData.description.trim() ? { needs_enrichment: false } : {}),
     };
 
-    if (editingId) {
-      // 1. UPDATE - Mavjud tovarni yangilash
-      const { error } = await supabase
-        .from("products")
-        .update(payload)
-        .eq("id", editingId);
-
-      if (error) {
-        alert(
-          error.message.includes("goal")
-            ? "Maqsad ustuni hali bazaga qo‘shilmagan. SQL migratsiyasini bajaring."
-            : "Yangilashda xatolik: " + error.message,
-        );
-      } else {
-        alert("Mahsulot muvaffaqiyatli yangilandi!");
-        resetForm();
-        loadProducts();
-      }
-    } else {
-      // 2. INSERT - Yangi tovar qo'shish
-      const { error } = await supabase.from("products").insert([payload]);
-
-      if (error) {
-        alert("Qo‘shishda xatolik: " + error.message);
-      } else {
-        alert("Tovar muvaffaqiyatli qo‘shildi!");
-        resetForm();
-        loadProducts();
-      }
+    try {
+      await adminRequest("products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: editingId, product: payload }),
+      });
+      alert(
+        editingId
+          ? "Mahsulot muvaffaqiyatli yangilandi!"
+          : "Tovar muvaffaqiyatli qo‘shildi!",
+      );
+      resetForm();
+      await loadProducts();
+    } catch (error) {
+      alert(
+        error instanceof Error ? error.message : "Mahsulotni saqlab bo‘lmadi.",
+      );
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
   // Tovarni o'chirish
-  const handleDeleteProduct = async (id: string) => {
+  const handleDeleteProduct = async (id: StoreId) => {
     if (!confirm("Haqiqatan ham bu mahsulotni o‘chirmoqchimisiz?")) return;
-    const { error } = await supabase.from("products").delete().eq("id", id);
-    if (!error) {
-      setProducts(products.filter((p) => p.id !== id));
+    try {
+      await adminRequest("products?id=" + encodeURIComponent(id), {
+        method: "DELETE",
+      });
+      setProducts((current) => current.filter((p) => p.id !== id));
       if (editingId === id) resetForm();
-    } else {
-      alert("O‘chirishda xatolik: " + error.message);
+    } catch (error) {
+      alert(
+        error instanceof Error ? error.message : "Mahsulotni o‘chirib bo‘lmadi.",
+      );
     }
   };
 
@@ -373,6 +476,16 @@ export default function AdminDashboard() {
             >
               <ShoppingBag size={17} /> Buyurtmalar ({orders.length})
             </button>
+            <button
+              onClick={() => setActiveTab("analytics")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer ${
+                activeTab === "analytics"
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+              }`}
+            >
+              <BarChart3 size={17} /> Statistika
+            </button>
           </div>
           <button
             onClick={handleLogout}
@@ -484,7 +597,11 @@ export default function AdminDashboard() {
                     <select
                       value={formData.category}
                       onChange={(e) =>
-                        setFormData({ ...formData, category: e.target.value })
+                        setFormData({
+                          ...formData,
+                          category: e.target.value,
+                          subcategory: "",
+                        })
                       }
                       className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white"
                     >
@@ -494,6 +611,48 @@ export default function AdminDashboard() {
                         </option>
                       ))}
                     </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">
+                      Subkategoriya
+                    </label>
+                    <select
+                      value={formData.subcategory}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          subcategory: e.target.value,
+                        })
+                      }
+                      className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white"
+                    >
+                      <option value="">Tanlanmagan</option>
+                      {subcategoriesForCategory(formData.category).map(
+                        (sub) => (
+                          <option key={sub} value={sub}>
+                            {sub}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">
+                      Ombordagi qoldiq (dona)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Masalan: 5"
+                      value={formData.stock}
+                      onChange={(e) =>
+                        setFormData({ ...formData, stock: e.target.value })
+                      }
+                      className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white"
+                    />
                   </div>
                 </div>
 
@@ -532,7 +691,7 @@ export default function AdminDashboard() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 mb-1">
-                      Ta'mi / Ta'rif
+                      Ta’mi / Ta’rif
                     </label>
                     <input
                       type="text"
@@ -595,6 +754,39 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">
+                    Izoh (O‘zbekcha)
+                  </label>
+                  <textarea
+                    rows={4}
+                    placeholder="Brend, ta’mi, porsiyasi, vazifasi va ichish tartibi..."
+                    value={formData.description}
+                    onChange={(e) =>
+                      setFormData({ ...formData, description: e.target.value })
+                    }
+                    className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">
+                    Izoh (Ruscha)
+                  </label>
+                  <textarea
+                    rows={4}
+                    placeholder="Бренд, вкус, порции, назначение и способ применения..."
+                    value={formData.description_ru}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        description_ru: e.target.value,
+                      })
+                    }
+                    className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white"
+                  />
+                </div>
+
                 <div className="flex gap-2 pt-2">
                   <button
                     type="submit"
@@ -626,19 +818,54 @@ export default function AdminDashboard() {
 
             {/* Tovarlar ro'yxati jadvali */}
             <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="p-4 border-b flex justify-between items-center">
-                <h3 className="font-bold text-gray-800">
-                  Mavjud tovarlar ro‘yxati
-                </h3>
-                <span className="text-xs bg-gray-100 text-gray-600 font-bold px-2.5 py-1 rounded-full">
-                  Jami: {products.length} ta
-                </span>
+              <div className="p-4 border-b flex flex-wrap justify-between items-center gap-3">
+                <div>
+                  <h3 className="font-bold text-gray-800">
+                    Mavjud tovarlar ro‘yxati
+                  </h3>
+                  {syncState?.last_synced_at && (
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      BILLZ oxirgi sinxronlash:{" "}
+                      {formatOrderDateTime(syncState.last_synced_at)}
+                      {syncState.last_message ? ` • ${syncState.last_message}` : ""}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer bg-gray-50 border px-2.5 py-1.5 rounded-lg">
+                    <input
+                      type="checkbox"
+                      checked={onlyIncomplete}
+                      onChange={(e) => setOnlyIncomplete(e.target.checked)}
+                    />
+                    Chala / yangi ({products.filter((p) => p.needs_enrichment).length})
+                  </label>
+                  <button
+                    type="button"
+                    disabled={syncingBillz}
+                    onClick={() => handleBillzSync(false)}
+                    className="flex items-center gap-1.5 text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      size={13}
+                      className={syncingBillz ? "animate-spin" : ""}
+                    />
+                    {syncingBillz ? "Sinxronlanmoqda..." : "BILLZ sinxronlash"}
+                  </button>
+                  <span className="text-xs bg-gray-100 text-gray-600 font-bold px-2.5 py-1 rounded-full">
+                    Jami: {products.length} ta
+                  </span>
+                </div>
               </div>
 
               {loadingProducts ? (
                 <div className="p-12 text-center text-gray-400">
                   Tovarlar yuklanmoqda...
                 </div>
+              ) : productError ? (
+                <p role="alert" className="p-6 text-sm text-red-700 font-medium">
+                  {productError}
+                </p>
               ) : products.length === 0 ? (
                 <div className="p-12 text-center text-gray-400">
                   Hozircha hech qanday tovar yo‘q.
@@ -651,12 +878,14 @@ export default function AdminDashboard() {
                         <th className="p-3">Tovar</th>
                         <th className="p-3">Kategoriya</th>
                         <th className="p-3">Brend / Maqsad</th>
-                        <th className="p-3">Narxi</th>
+                        <th className="p-3">Narxi / Qoldiq</th>
                         <th className="p-3 text-right">Amallar</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                      {products.map((item) => (
+                      {products
+                        .filter((p) => !onlyIncomplete || p.needs_enrichment)
+                        .map((item) => (
                         <tr
                           key={item.id}
                           className={`hover:bg-gray-50/70 transition ${
@@ -678,14 +907,39 @@ export default function AdminDashboard() {
                               </p>
                             </div>
                           </td>
-                          <td className="p-3 text-gray-600">{item.category}</td>
+                          <td className="p-3 text-gray-600">
+                            <div>{item.category}</div>
+                            {item.subcategory && (
+                              <span className="inline-block mt-0.5 text-[11px] bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded">
+                                {item.subcategory}
+                              </span>
+                            )}
+                          </td>
                           <td className="p-3 text-gray-600">
                             <strong>{item.brand}</strong>
                             <br />
                             {productGoal(item) || "—"}
+                            {!item.description && (
+                              <span className="block text-[10px] text-amber-700 mt-0.5">
+                                Izoh yozilmagan
+                              </span>
+                            )}
                           </td>
                           <td className="p-3 font-bold text-blue-700 whitespace-nowrap">
                             {Number(item.price).toLocaleString("uz-UZ")} so‘m
+                            {typeof item.stock === "number" && (
+                              <span
+                                className={`block text-[11px] font-semibold mt-0.5 ${
+                                  item.stock > 0
+                                    ? "text-emerald-700"
+                                    : "text-amber-700"
+                                }`}
+                              >
+                                {item.stock > 0
+                                  ? `Qoldiq: ${item.stock} ta`
+                                  : "Tugagan (tez keladi)"}
+                              </span>
+                            )}
                           </td>
                           <td className="p-3 text-right whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1">
@@ -736,6 +990,10 @@ export default function AdminDashboard() {
               <div className="p-12 text-center text-gray-400">
                 Buyurtmalar yuklanmoqda...
               </div>
+            ) : orderError ? (
+              <p role="alert" className="p-6 text-sm text-red-700 font-medium">
+                {orderError}
+              </p>
             ) : orders.length === 0 ? (
               <div className="p-12 text-center text-gray-400">
                 Hozircha yangi buyurtmalar kelib tushmadi.
@@ -801,7 +1059,7 @@ export default function AdminDashboard() {
                       </p>
                       <div className="space-y-1.5">
                         {Array.isArray(order.items) &&
-                          order.items.map((prod: any, idx: number) => (
+                          order.items.map((prod, idx: number) => (
                             <div
                               key={idx}
                               className="flex justify-between items-center text-xs text-gray-700"
@@ -828,6 +1086,9 @@ export default function AdminDashboard() {
             )}
           </div>
         )}
+
+        {/* ===================== STATISTIKA BO'LIMI ===================== */}
+        {activeTab === "analytics" && <AdminAnalyticsPanel />}
       </main>
     </div>
   );

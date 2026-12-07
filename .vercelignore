@@ -1,4 +1,6 @@
 .browser-check
+.env*
+.next
 artifacts
 .git
 node_modules

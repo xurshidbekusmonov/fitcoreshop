@@ -1,10 +1,24 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import {
+  buildSocialMetadata,
+  storefrontDescription,
+  storefrontOrigin,
+  storefrontTitle,
+} from "@/lib/productSeo";
 
 export const metadata: Metadata = {
-  title: "FITCORESHOP - Original Sport Ozuqalari",
-  description:
-    "100% Original Sifat Kafolati. O'zbekiston bo'ylab yetkazib berish.",
+  metadataBase: new URL(storefrontOrigin),
+  title: storefrontTitle,
+  description: storefrontDescription,
+  ...buildSocialMetadata({
+    title: storefrontTitle,
+    description: storefrontDescription,
+    url: "/",
+  }),
+  verification: {
+    google: "QTdrxqwfXZ-3dYAQv7D8tz9Hkqk3LLohIWF22rgQfMw",
+  },
 };
 
 export default function RootLayout({

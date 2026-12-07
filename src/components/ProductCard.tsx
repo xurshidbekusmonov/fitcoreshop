@@ -11,7 +11,10 @@ export type Product = {
   title: string;
   brand?: string;
   category?: string;
+  subcategory?: string | null;
   goal?: string | null;
+  description?: string | null;
+  description_ru?: string | null;
   price: number;
   old_price?: number;
   image_url?: string;
@@ -31,7 +34,7 @@ export default function ProductCard({ item, onOpen }: { item: Product; onOpen?: 
     () => false,
   );
   const { items, addItem, updateQuantity } = useCartStore();
-  const { t, tCategory } = useI18n();
+  const { t, tCategory, tSubcategory } = useI18n();
 
   const quantity = mounted
     ? items.find((i) => i.id === item.id)?.quantity || 0
@@ -58,8 +61,13 @@ export default function ProductCard({ item, onOpen }: { item: Product; onOpen?: 
         <h3>{item.title}</h3>
       </Link>
       <p className="product-variant">
-        {[item.weight_volume, item.flavor].filter(Boolean).join(" · ") ||
-          (item.category ? tCategory(item.category) : "")}
+        {[
+          item.subcategory ? tSubcategory(item.subcategory) : "",
+          item.weight_volume,
+          item.flavor && item.flavor !== "Standart" ? item.flavor : "",
+        ]
+          .filter(Boolean)
+          .join(" · ") || (item.category ? tCategory(item.category) : "")}
       </p>
       <div className="product-purchase">
         <div className="price">
@@ -89,14 +97,21 @@ export default function ProductCard({ item, onOpen }: { item: Product; onOpen?: 
               <Plus size={17} />
             </button>
           </div>
+        ) : unavailable ? (
+          <button
+            className="add-button is-unavailable"
+            disabled
+            title={t("outOfStockMarketing")}
+          >
+            {t("outOfStock")}
+          </button>
         ) : (
           <button
             className="add-button"
-            disabled={unavailable}
             onClick={() => addItem(item)}
           >
             <ShoppingCart size={18} />
-            {unavailable ? t("outOfStock") : t("addToCart")}
+            {t("addToCart")}
           </button>
         )}
       </div>

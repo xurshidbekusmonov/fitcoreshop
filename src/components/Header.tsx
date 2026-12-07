@@ -22,7 +22,6 @@ export default function Header({
   const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { t, tCategory } = useI18n();
 
   useEffect(() => {
@@ -47,20 +46,22 @@ export default function Header({
     };
   }, [open]);
 
-  useEffect(() => () => {
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-  }, []);
-
-  const scrollToResults = () => {
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-    document.getElementById("catalog-section")?.scrollIntoView();
+  const scrollToResults = (forceCatalog = false) => {
+    if (!forceCatalog && searchInput.current?.value.trim()) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
+    requestAnimationFrame(() =>
+      document.getElementById("catalog-section")?.scrollIntoView({ behavior: "auto" }),
+    );
   };
 
   const handleSearch = (query: string) => {
-    if (searchTimer.current) clearTimeout(searchTimer.current);
     setOpen(false);
     setSearchQuery(query);
-    if (query.trim()) searchTimer.current = setTimeout(scrollToResults, 300);
+    if (query.trim() && window.scrollY > 24) {
+      requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
+    }
   };
 
   const toggleMenu = (button: HTMLButtonElement) => {
@@ -69,9 +70,10 @@ export default function Header({
   };
 
   const choose = (cat: string) => {
+    if (searchQuery.trim()) setSearchQuery("");
     setSelectedCategory(cat);
     setOpen(false);
-    scrollToResults();
+    scrollToResults(true);
   };
 
   return (
@@ -103,6 +105,7 @@ export default function Header({
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
+              searchInput.current?.blur();
               scrollToResults();
             }}
           >
@@ -124,7 +127,7 @@ export default function Header({
                 onClick={() => {
                   handleSearch("");
                   searchInput.current?.focus({ preventScroll: true });
-                  requestAnimationFrame(scrollToResults);
+                  scrollToResults(true);
                 }}
               >
                 <X size={18} />

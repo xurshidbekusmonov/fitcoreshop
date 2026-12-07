@@ -11,6 +11,7 @@ import {
   Pill,
   Target,
   Shield,
+  ShoppingBag,
   type LucideIcon,
 } from 'lucide-react';
 import { useI18n } from '@/lib/useI18n';
@@ -31,6 +32,7 @@ export const CATEGORIES: CategoryItem[] = [
   { id: 'Vitaminlar', name: 'Vitaminlar', icon: Pill },
   { id: 'Yog\' erituvchilar', name: 'Yog\' erituvchilar', icon: Target },
   { id: 'Tiklanish & Kuch', name: 'Tiklanish & Kuch', icon: Shield },
+  { id: 'Aksessuarlar & Sheykerlar', name: 'Aksessuarlar & Sheykerlar', icon: ShoppingBag },
 ];
 
 interface CategoriesProps {

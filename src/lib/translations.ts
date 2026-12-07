@@ -32,6 +32,7 @@ export const translations = {
     allProducts: "Barcha mahsulotlar",
     goalMuscle: "Mushak o‘stirish",
     goalMass: "Vazn yig‘ish",
+    goalWeightLoss: "Vazn tashlash",
     goalRecovery: "Mashq va tiklanish",
     goalHealth: "Kundalik salomatlik",
 
@@ -49,6 +50,8 @@ export const translations = {
     filterGoal: "Maqsad",
     filterAllGoals: "Barcha maqsadlar",
     filterCategory: "Kategoriya",
+    filterSubcategory: "Subkategoriya",
+    filterAllSubcategories: "Barcha subkategoriyalar",
     filterBrand: "Brend",
     filterAllBrands: "Barcha brendlar",
     filterPriceRange: "Narx oralig‘i, so‘m",
@@ -85,7 +88,9 @@ export const translations = {
     // Product Card
     addToCart: "Savatga",
     inCart: "Savatda",
-    outOfStock: "Mavjud emas",
+    outOfStock: "Talab yuqori — tez kunda keladi",
+    outOfStockMarketing:
+      "Barchaning sevimli tanlovi! Ushbu mahsulotga talab juda yuqori bo‘lgani sababli vaqtincha tugab qoldi — tez orada yangi partiya keladi.",
     currency: "so‘m",
 
     // Product Detail Page
@@ -93,6 +98,8 @@ export const translations = {
     productNotFound: "Mahsulot topilmadi",
     backToHome: "Bosh sahifaga qaytish",
     back: "Orqaga qaytish",
+    closeProduct: "Yopish",
+    similarProducts: "O‘xshash mahsulotlar",
     shop: "Do‘kon",
     qualityGuarantee: "Sifat kafolati",
     fastDelivery: "Tezkor yetkazish",
@@ -102,12 +109,15 @@ export const translations = {
     fastDeliveryUz: "O‘zbekiston bo‘ylab tez yetkazish",
     consultation: "Professional konsultatsiya",
     categoryLabel: "Kategoriya:",
+    subcategoryLabel: "Turi (subkategoriya):",
+    goalLabel: "Maqsad:",
+    descriptionTitle: "Mahsulot haqida batafsil",
     brandLabel: "Brend:",
     flavorLabel: "Ta’mi:",
     weightLabel: "Hajmi / Og‘irligi:",
     availabilityLabel: "Holati:",
     inStockStatus: "Omborda mavjud",
-    outOfStockStatus: "Hozirda mavjud emas",
+    outOfStockStatus: "Tez orada yangi partiya keladi",
     orderNow: "Buyurtma berish",
 
     // Cart Drawer
@@ -135,6 +145,9 @@ export const translations = {
     orderSuccessDesc: "Menejerlarimiz tez orada siz bilan bog‘lanishadi.",
     backToStore: "Do‘konga qaytish",
     orderError: "Buyurtmani yuborib bo‘lmadi.",
+    orderContactInvalid: "Ismingiz va telefon raqamingizni tekshiring.",
+    orderPriceChanged: "Narx o‘zgargan. Mahsulotlarni savatdan olib tashlab, qayta qo‘shing.",
+    orderProductUnavailable: "Savatdagi mahsulotlardan biri so‘ralgan miqdorda mavjud emas.",
   },
   ru: {
     // Header & Navigation
@@ -167,6 +180,7 @@ export const translations = {
     allProducts: "Все товары",
     goalMuscle: "Рост мышц",
     goalMass: "Набор веса",
+    goalWeightLoss: "Снижение веса",
     goalRecovery: "Тренировки и восстановление",
     goalHealth: "Здоровье на каждый день",
 
@@ -184,6 +198,8 @@ export const translations = {
     filterGoal: "Цель",
     filterAllGoals: "Все цели",
     filterCategory: "Категория",
+    filterSubcategory: "Подкатегория",
+    filterAllSubcategories: "Все подкатегории",
     filterBrand: "Бренд",
     filterAllBrands: "Все бренды",
     filterPriceRange: "Диапазон цен, сум",
@@ -220,7 +236,9 @@ export const translations = {
     // Product Card
     addToCart: "В корзину",
     inCart: "В корзине",
-    outOfStock: "Нет в наличии",
+    outOfStock: "Высокий спрос — скоро в наличии",
+    outOfStockMarketing:
+      "Выбор большинства покупателей! Из-за высокого спроса товар временно закончился — новая партия поступит совсем скоро.",
     currency: "сум",
 
     // Product Detail Page
@@ -228,6 +246,8 @@ export const translations = {
     productNotFound: "Товар не найден",
     backToHome: "Вернуться на главную",
     back: "Назад",
+    closeProduct: "Закрыть",
+    similarProducts: "Похожие товары",
     shop: "Магазин",
     qualityGuarantee: "Гарантия качества",
     fastDelivery: "Быстрая доставка",
@@ -237,12 +257,15 @@ export const translations = {
     fastDeliveryUz: "Быстрая доставка по всему Узбекистану",
     consultation: "Профессиональная консультация",
     categoryLabel: "Категория:",
+    subcategoryLabel: "Подкатегория:",
+    goalLabel: "Цель:",
+    descriptionTitle: "Подробно о товаре",
     brandLabel: "Бренд:",
     flavorLabel: "Вкус:",
     weightLabel: "Объем / Вес:",
     availabilityLabel: "Наличие:",
     inStockStatus: "В наличии",
-    outOfStockStatus: "Нет в наличии",
+    outOfStockStatus: "Скоро новое поступление",
     orderNow: "Оформить заказ",
 
     // Cart Drawer
@@ -270,6 +293,9 @@ export const translations = {
     orderSuccessDesc: "Наши менеджеры свяжутся с вами в ближайшее время.",
     backToStore: "Вернуться в магазин",
     orderError: "Не удалось отправить заказ.",
+    orderContactInvalid: "Проверьте имя и номер телефона.",
+    orderPriceChanged: "Цена изменилась. Удалите товары из корзины и добавьте их заново.",
+    orderProductUnavailable: "Одного из товаров в корзине нет в нужном количестве.",
   },
 };
 
@@ -286,13 +312,59 @@ export const CATEGORY_TRANSLATIONS: Record<string, { uz: string; ru: string }> =
   "Yog' erituvchilar": { uz: "Yog‘ erituvchilar", ru: "Жиросжигатели" },
   "Yog‘ erituvchilar": { uz: "Yog‘ erituvchilar", ru: "Жиросжигатели" },
   "Tiklanish & Kuch": { uz: "Tiklanish & Kuch", ru: "Восстановление и Сила" },
+  "Aksessuarlar & Sheykerlar": {
+    uz: "Aksessuarlar & Sheykerlar",
+    ru: "Аксессуары и Шейкеры",
+  },
 };
 
 export const GOAL_TRANSLATIONS: Record<string, { uz: string; ru: string }> = {
   "Mushak o‘stirish": { uz: "Mushak o‘stirish", ru: "Рост мышц" },
   "Vazn yig‘ish": { uz: "Vazn yig‘ish", ru: "Набор веса" },
+  "Vazn tashlash": { uz: "Vazn tashlash", ru: "Снижение веса" },
   "Mashq va tiklanish": { uz: "Mashq va tiklanish", ru: "Тренировки и восстановление" },
   "Kundalik salomatlik": { uz: "Kundalik salomatlik", ru: "Здоровье на каждый день" },
+};
+
+export const SUBCATEGORY_TRANSLATIONS: Record<string, { uz: string; ru: string }> = {
+  "Whey (Zardob)": { uz: "Whey (Zardob)", ru: "Сывороточный протеин (Whey)" },
+  Isolate: { uz: "Isolate (Izolyat)", ru: "Изолят (Isolate)" },
+  Hydrolyzed: { uz: "Hydrolyzed (Gidrolizat)", ru: "Гидролизат (Hydrolyzed)" },
+  Casein: { uz: "Casein (Kazein)", ru: "Казеин (Casein)" },
+  "Vegan & Multi": { uz: "Vegan & Ko‘p komponentli", ru: "Веганский и комплексный" },
+  "Mass Gainer": { uz: "Mass Gainer", ru: "Масс-гейнер" },
+  "Lean & Complex Gainer": { uz: "Lean & Complex Gainer", ru: "Комплексный гейнер" },
+  Carbo: { uz: "Carbo (Uglevodlar)", ru: "Углеводы (Carbo)" },
+  Monohydrate: { uz: "Monohydrate", ru: "Моногидрат" },
+  HCL: { uz: "HCL", ru: "Креатин HCL" },
+  "Creatine Complex": { uz: "Kreatin kompleks", ru: "Креатиновый комплекс" },
+  BCAA: { uz: "BCAA", ru: "BCAA" },
+  EAA: { uz: "EAA", ru: "EAA (незаменимые)" },
+  "L-Glutamine": { uz: "L-Glutamine", ru: "L-Глютамин" },
+  "L-Arginine & AAKG": { uz: "L-Arginine & AAKG", ru: "L-Аргинин и AAKG" },
+  "Amino Complex": { uz: "Amino kompleks", ru: "Аминокислотный комплекс" },
+  "Pre-Workout": { uz: "Pre-Workout (Mashqdan oldin)", ru: "Предтренировочный комплекс" },
+  Citrulline: { uz: "Citrulline", ru: "Цитруллин" },
+  "Beta-Alanine": { uz: "Beta-Alanine", ru: "Бета-аланин" },
+  "Guarana & Caffeine": { uz: "Guarana & Kofein", ru: "Гуарана и Кофеин" },
+  "L-Carnitine": { uz: "L-Carnitine", ru: "L-Карнитин" },
+  Thermogenic: { uz: "Termogenik (Yog‘ erituvchi)", ru: "Термодженик" },
+  "Yohimbine & Slim": { uz: "Yohimbine & Ozish", ru: "Йохимбин и похудение" },
+  Multivitamin: { uz: "Multivitamin", ru: "Мультивитамины" },
+  "Omega-3": { uz: "Omega-3", ru: "Омега-3" },
+  "Minerallar & ZMA": { uz: "Minerallar & ZMA", ru: "Минералы и ZMA" },
+  "Collagen & Bo‘g‘imlar": { uz: "Kollagen & Bo‘g‘imlar", ru: "Коллаген и суставы" },
+  "Vitamin D3": { uz: "Vitamin D3 & K2", ru: "Витамин D3 и K2" },
+  "Bolalar uchun": { uz: "Bolalar uchun", ru: "Для детей" },
+  "Maxsus qo‘shimchalar": { uz: "Maxsus qo‘shimchalar", ru: "Специальные добавки" },
+  "Testo Booster & Tribulus": { uz: "Testo Booster & Tribulus", ru: "Тестобустер и Трибулус" },
+  "Ashwagandha & Adaptogen": { uz: "Ashwagandha & Adaptogen", ru: "Ашваганда и адаптогены" },
+  HMB: { uz: "HMB", ru: "HMB" },
+  "Isotonic & Elektrolitlar": { uz: "Izotonik & Elektrolitlar", ru: "Изотоники и электролиты" },
+  "Sheykerlar & Suv idishlari": { uz: "Sheykerlar & Suv idishlari", ru: "Шейкеры и бутылки" },
+  "Sumka va Ryukzaklar": { uz: "Sumka va Ryukzaklar", ru: "Сумки и рюкзаки" },
+  "Tizzabog‘ va Bilak himoyasi": { uz: "Tizzabog‘ va Bilak himoyasi", ru: "Бандажи для колен и запястий" },
+  "Fitnes anjomlari": { uz: "Fitnes anjomlari", ru: "Фитнес-аксессуары" },
 };
 
 export function translateCategory(cat: string, lang: Language): string {
@@ -300,6 +372,13 @@ export function translateCategory(cat: string, lang: Language): string {
     return CATEGORY_TRANSLATIONS[cat][lang];
   }
   return cat;
+}
+
+export function translateSubcategory(sub: string, lang: Language): string {
+  if (SUBCATEGORY_TRANSLATIONS[sub]) {
+    return SUBCATEGORY_TRANSLATIONS[sub][lang];
+  }
+  return sub;
 }
 
 export function translateGoal(goal: string, lang: Language): string {
