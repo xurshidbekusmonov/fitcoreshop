@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
 import {
   escapeSitemapXml,
+  productSeoImageUrl,
   productUrl,
   storefrontOrigin,
-  validProductImageUrl,
 } from "@/lib/productSeo";
 import { supabase } from "@/lib/supabase";
 
@@ -63,7 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
 
     for (const row of result.data) {
-      const image = validProductImageUrl(row.image_url);
+      const image = productSeoImageUrl(row);
       const lastModified = parseValidDate(row.billz_updated_at);
       entries.push({
         url: productUrl(String(row.id)),

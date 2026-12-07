@@ -62,6 +62,9 @@ export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replaceAll("<", "\\u003c");
 }
 
+const dataImagePattern =
+  /^data:(image\/(?:jpeg|jpg|png|webp|gif|avif));base64,([A-Za-z0-9+/=\s]+)$/i;
+
 /**
  * Returns an HTTP(S) product image URL when it is not a placeholder asset.
  */
@@ -71,6 +74,44 @@ export function validProductImageUrl(imageUrl?: string | null): string | null {
     return null;
   }
   return image;
+}
+
+/**
+ * Parses safe raster base64 data URIs stored in the product catalog.
+ */
+export function parseDataImageUri(imageUrl?: string | null): {
+  mimeType: string;
+  bytes: Buffer;
+} | null {
+  const trimmed = imageUrl?.trim();
+  if (!trimmed) return null;
+  const match = dataImagePattern.exec(trimmed);
+  if (!match) return null;
+  const rawMime = match[1].toLowerCase();
+  const mimeType = rawMime === "image/jpg" ? "image/jpeg" : rawMime;
+  const cleanBase64 = match[2].replace(/\s+/g, "");
+  const bytes = Buffer.from(cleanBase64, "base64");
+  if (!bytes.length) return null;
+  return { mimeType, bytes };
+}
+
+export function productImageRouteUrl(id: string) {
+  return `${storefrontOrigin}/product/${encodeURIComponent(id)}/image`;
+}
+
+/**
+ * Resolves a crawlable HTTPS image URL for a product (direct URL or local image endpoint for data URIs).
+ */
+export function productSeoImageUrl(product: {
+  id: string | number;
+  image_url?: string | null;
+}): string | null {
+  const directUrl = validProductImageUrl(product.image_url);
+  if (directUrl) return directUrl;
+  if (parseDataImageUri(product.image_url)) {
+    return productImageRouteUrl(String(product.id));
+  }
+  return null;
 }
 
 /**
@@ -159,7 +200,7 @@ export function storefrontStructuredData() {
 export function productStructuredData(product: Product) {
   const url = productUrl(product.id);
   const price = Number(product.price);
-  const image = validProductImageUrl(product.image_url);
+  const image = productSeoImageUrl(product);
 
   return {
     "@context": "https://schema.org",

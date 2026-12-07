@@ -8,11 +8,11 @@ import {
   productDescription,
   productDisplayName,
   productMetadataName,
+  productSeoImageUrl,
   productStructuredData,
   productUrl,
   serializeJsonLd,
   storefrontName,
-  validProductImageUrl,
 } from "@/lib/productSeo";
 import { readStoreId } from "@/lib/storeInput";
 import { supabase } from "@/lib/supabase";
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const title = `${productMetadataName(product)} | ${storefrontName}`;
   const description = productDescription(product);
   const canonical = productUrl(product.id);
-  const image = validProductImageUrl(product.image_url);
+  const image = productSeoImageUrl(product);
   const ogImages = image
     ? [{ url: image, alt: productDisplayName(product) }]
     : [{ ...defaultOgImage }];

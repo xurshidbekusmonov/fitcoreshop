@@ -4,8 +4,14 @@ import { createServer, request as httpRequest } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const id = "aad8f0de-4ead-44f5-85dc-7bdbd91b558f";
+const dataUriId = "63e2ae7c-d848-4a8e-a875-154a36d04fa5";
 const missingId = "00000000-0000-4000-8000-000000000000";
 const canonical = `https://www.fitcoreshop.uz/product/${id}`;
+const dataUriCanonical = `https://www.fitcoreshop.uz/product/${dataUriId}`;
+const dataUriImageRoute = `https://www.fitcoreshop.uz/product/${dataUriId}/image`;
+const tinyPngBase64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
 const product = {
   id,
   title: "ON creatine 360g",
@@ -19,9 +25,27 @@ const product = {
   billz_updated_at: "2026-12-01T10:00:00.000Z",
 };
 
+const dataUriProduct = {
+  id: dataUriId,
+  title: "ON GOLD STANDART 2.02KG",
+  brand: "Optimum Nutrition",
+  category: "Proteinlar",
+  weight_volume: "2.02kg",
+  price: 1120000,
+  stock: 1,
+  in_stock: true,
+  image_url: `data:image/png;base64,${tinyPngBase64}`,
+  billz_updated_at: "2026-12-02T10:00:00.000Z",
+};
+
+const allProducts = [product, dataUriProduct];
+
 const database = createServer((request, response) => {
   const url = new URL(request.url, "http://localhost");
-  const rows = url.searchParams.get("id") === `eq.${missingId}` ? [] : [product];
+  const idFilter = url.searchParams.get("id");
+  const rows = idFilter
+    ? allProducts.filter((entry) => `eq.${entry.id}` === idFilter)
+    : allProducts;
   const single = request.headers.accept?.includes("vnd.pgrst.object");
   response.writeHead(single && !rows.length ? 406 : 200, { "Content-Type": "application/json" });
   response.end(JSON.stringify(single ? rows[0] ?? { code: "PGRST116" } : rows));
@@ -87,7 +111,7 @@ try {
   assert.ok(homeSchema["@graph"].some((node) => node["@type"] === "Store"));
   assert.ok(homeSchema["@graph"].some((node) => node["@type"] === "WebSite"));
 
-  // Product detail page metadata, OG/Twitter, alt, JSON-LD
+  // Product detail page with direct HTTPS image
   const response = await read(`/product/${id}`);
   assert.equal(response.status, 200);
   const html = await response.text();
@@ -106,6 +130,23 @@ try {
   assert.equal(schema.offers.priceCurrency, "UZS");
   assert.equal(schema.offers.availability, "https://schema.org/InStock");
 
+  // Product detail page with base64 data URI -> HTTPS image route in JSON-LD, OG/Twitter, and /image endpoint
+  const dataUriResponse = await read(`/product/${dataUriId}`);
+  assert.equal(dataUriResponse.status, 200);
+  const dataUriHtml = await dataUriResponse.text();
+  assert.ok(dataUriHtml.includes(`rel="canonical" href="${dataUriCanonical}"`));
+  assert.ok(dataUriHtml.includes(`property="og:image" content="${dataUriImageRoute}"`));
+  const dataUriJson = dataUriHtml.match(/<script type="application\/ld\+json">([^<]*)<\/script>/);
+  assert.ok(dataUriJson, "Data URI product structured data missing");
+  const dataUriSchema = JSON.parse(dataUriJson[1]);
+  assert.equal(dataUriSchema.image, dataUriImageRoute);
+
+  const imageEndpointResponse = await read(`/product/${dataUriId}/image`);
+  assert.equal(imageEndpointResponse.status, 200);
+  assert.equal(imageEndpointResponse.headers.get("content-type"), "image/png");
+  const imageBytes = Buffer.from(await imageEndpointResponse.arrayBuffer());
+  assert.deepEqual(imageBytes, Buffer.from(tinyPngBase64, "base64"));
+
   // Admin noindex check (both /admin and admin.fitcoreshop.uz rewrite)
   const adminResponse = await read("/admin");
   assert.equal(adminResponse.status, 200);
@@ -120,6 +161,8 @@ try {
   assert.equal(sitemap.status, 200);
   const sitemapXml = await sitemap.text();
   assert.ok(sitemapXml.includes(`<loc>${canonical}</loc>`));
+  assert.ok(sitemapXml.includes(`<loc>${dataUriCanonical}</loc>`));
+  assert.ok(sitemapXml.includes(`<image:loc>${dataUriImageRoute}</image:loc>`));
   assert.ok(sitemapXml.includes("<lastmod>2026-12-01T10:00:00.000Z</lastmod>"));
   assert.ok(sitemapXml.includes("<image:loc>https://example.com/creatine.webp?w=800&amp;h=800</image:loc>"));
 
@@ -127,7 +170,8 @@ try {
   assert.equal(robots.status, 200);
   assert.match(await robots.text(), /Sitemap: https:\/\/www\.fitcoreshop\.uz\/sitemap\.xml/);
   assert.equal((await read(`/product/${missingId}`)).status, 404);
-  console.log("Product SEO, homepage SSR, social cards, admin noindex, sitemap, robots and missing URL checks passed.");
+  assert.equal((await read(`/product/${missingId}/image`)).status, 404);
+  console.log("Product SEO, image endpoint, homepage SSR, social cards, admin noindex, sitemap, robots and missing URL checks passed.");
 } finally {
   server.kill();
   database.closeAllConnections();
