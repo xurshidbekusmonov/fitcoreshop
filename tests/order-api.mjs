@@ -119,12 +119,45 @@ const database = createServer(async (request, response) => {
     assert.equal(writes, 1);
     assert.equal(orders.get(base.requestId).items[0].price, 125000);
     assert.equal(orders.get(base.requestId).total_amount, 250000);
+    assert.equal(orders.get(base.requestId).payment_method, "cash");
+    assert.equal(orders.get(base.requestId).discount_amount, 0);
+
+    // Online payment (Payme/Click/Card) applies 2% server-side discount and rejects mismatched totals
+    const invalidMethod = await post("/api/orders", {
+      ...base,
+      requestId: randomUUID(),
+      paymentMethod: "crypto",
+    });
+    assert.equal(invalidMethod.status, 400);
+
+    const onlineBadTotal = await post("/api/orders", {
+      ...base,
+      requestId: randomUUID(),
+      paymentMethod: "payme",
+      expectedTotal: 250000,
+    });
+    assert.equal(onlineBadTotal.status, 409);
+    assert.equal((await onlineBadTotal.json()).code, "PRICE_CHANGED");
+
+    const paymeOrderId = randomUUID();
+    const paymeCreated = await post("/api/orders", {
+      ...base,
+      requestId: paymeOrderId,
+      paymentMethod: "payme",
+      expectedTotal: 245000,
+    });
+    assert.equal(paymeCreated.status, 201);
+    assert.equal(orders.get(paymeOrderId).payment_method, "payme");
+    assert.equal(orders.get(paymeOrderId).subtotal_amount, 250000);
+    assert.equal(orders.get(paymeOrderId).discount_amount, 5000);
+    assert.equal(orders.get(paymeOrderId).total_amount, 245000);
+
     const adminOrders = await fetch(origin + "/api/admin/orders", {
       headers: { Cookie: cookie },
     });
     assert.equal(adminOrders.status, 200);
     assert.equal(adminOrders.headers.get("Cache-Control"), "no-store");
-    assert.equal((await adminOrders.json()).orders.length, 1);
+    assert.equal((await adminOrders.json()).orders.length, 2);
     console.log(
       "Passed: input validation, same-origin checks, server price, single-write retry, and admin access.",
     );

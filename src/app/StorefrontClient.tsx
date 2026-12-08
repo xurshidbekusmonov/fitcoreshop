@@ -809,6 +809,7 @@ export default function StorefrontClient({
       <CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
+        catalogProducts={products}
         onCheckout={() => {
           setIsCartOpen(false);
           setIsCheckoutOpen(true);

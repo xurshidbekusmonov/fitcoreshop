@@ -3,10 +3,24 @@ import { getStoreDatabase } from "@/lib/storeDatabase";
 import { isRecord, readStoreId, uuidPattern } from "@/lib/storeInput";
 import { isSameOrigin } from "@/lib/sameOrigin";
 import { createBillzOrderReservation } from "@/lib/billz";
+import {
+  calculateOrderPricing,
+  isPaymentMethod,
+  paymentMethodLabel,
+  type PaymentMethod,
+} from "@/lib/checkoutPricing";
 
 function readOrder(body: unknown) {
   if (!isRecord(body)) return null;
-  const { name, phone, address, requestId, expectedTotal, items } = body;
+  const { name, phone, address, requestId, expectedTotal, paymentMethod, items } =
+    body;
+
+  const resolvedPaymentMethod: PaymentMethod =
+    paymentMethod === undefined
+      ? "cash"
+      : isPaymentMethod(paymentMethod)
+        ? paymentMethod
+        : (null as never);
 
   if (
     typeof name !== "string" ||
@@ -22,6 +36,7 @@ function readOrder(body: unknown) {
     typeof expectedTotal !== "number" ||
     !Number.isFinite(expectedTotal) ||
     expectedTotal < 0 ||
+    !resolvedPaymentMethod ||
     !Array.isArray(items) ||
     items.length === 0 ||
     items.length > 100
@@ -52,6 +67,7 @@ function readOrder(body: unknown) {
     address: address.trim(),
     requestId,
     expectedTotal,
+    paymentMethod: resolvedPaymentMethod,
     quantities,
   };
 }
@@ -137,7 +153,7 @@ export async function POST(request: NextRequest) {
   const items = [];
   const billzItems: { billzId: string; quantity: number }[] = [];
   const stockUpdates: { id: string; nextStock: number }[] = [];
-  let totalAmount = 0;
+  let subtotalAmount = 0;
 
   for (const [id, quantity] of order.quantities) {
     const product = productsById.get(id);
@@ -157,7 +173,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    totalAmount += price * quantity;
+    subtotalAmount += price * quantity;
     items.push({
       id: product.id,
       title: product.title,
@@ -176,9 +192,11 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const pricing = calculateOrderPricing(subtotalAmount, order.paymentMethod);
+
   if (
-    !Number.isFinite(totalAmount) ||
-    Math.abs(totalAmount - order.expectedTotal) > 0.005
+    !Number.isFinite(pricing.totalAmount) ||
+    Math.abs(pricing.totalAmount - order.expectedTotal) > 0.005
   ) {
     return NextResponse.json({ code: "PRICE_CHANGED" }, { status: 409 });
   }
@@ -192,8 +210,11 @@ export async function POST(request: NextRequest) {
         customer_name: order.name,
         customer_phone: order.phone,
         shipping_address: order.address,
+        payment_method: order.paymentMethod,
+        subtotal_amount: pricing.subtotalAmount,
+        discount_amount: pricing.discountAmount,
         items,
-        total_amount: totalAmount,
+        total_amount: pricing.totalAmount,
         created_at: createdAt.toISOString(),
       },
       { onConflict: "request_id", ignoreDuplicates: true },
@@ -219,7 +240,7 @@ export async function POST(request: NextRequest) {
   }
 
   const orderId = String(saved.id);
-  const amount = totalAmount.toLocaleString("uz-UZ");
+  const amount = pricing.totalAmount.toLocaleString("uz-UZ");
   const itemSummary = items
     .map(
       ({ title, quantity, price }) =>
@@ -241,6 +262,13 @@ export async function POST(request: NextRequest) {
       `Mijoz: ${order.name}`,
       `Telefon: ${order.phone}`,
       `Manzil: ${order.address || "Ko‘rsatilmagan"}`,
+      `To‘lov usuli: ${paymentMethodLabel(order.paymentMethod, "uz")}`,
+      ...(pricing.discountAmount > 0
+        ? [
+            `Chegirma (−2%): −${pricing.discountAmount.toLocaleString("uz-UZ")} so‘m`,
+          ]
+        : []),
+      `Yetkazish: ${pricing.freeDeliveryUnlocked ? "Bepul (500 000+ so‘m)" : "Kelishiladi"}`,
       `Jami: ${amount} so‘m`,
       `Vaqt: ${createdAt.toLocaleString("uz-UZ", { timeZone: "Asia/Tashkent" })}`,
       ...(billzLine ? [billzLine] : []),

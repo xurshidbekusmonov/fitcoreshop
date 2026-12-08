@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await access.database
     .from("orders")
     .select(
-      "id, customer_name, customer_phone, shipping_address, total_amount, items, created_at",
+      "id, customer_name, customer_phone, shipping_address, total_amount, subtotal_amount, discount_amount, payment_method, items, created_at",
     )
     .order("created_at", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false });

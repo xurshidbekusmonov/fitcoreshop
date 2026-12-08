@@ -7,12 +7,22 @@ export interface CartItem {
   price: number;
   image_url: string;
   flavor?: string;
+  weight_volume?: string;
   quantity: number;
 }
 
+type AddableCartProduct = {
+  id: string;
+  title: string;
+  price: number | string;
+  image_url?: string | null;
+  flavor?: string | null;
+  weight_volume?: string | null;
+};
+
 interface CartStore {
   items: CartItem[];
-  addItem: (product: any) => void;
+  addItem: (product: AddableCartProduct) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, delta: number) => void;
   clearCart: () => void;
@@ -42,8 +52,9 @@ export const useCartStore = create<CartStore>()(
                 id: product.id,
                 title: product.title,
                 price: Number(product.price),
-                image_url: product.image_url,
-                flavor: product.flavor,
+                image_url: product.image_url || "/product-placeholder.svg",
+                flavor: product.flavor || undefined,
+                weight_volume: product.weight_volume || undefined,
                 quantity: 1,
               },
             ],

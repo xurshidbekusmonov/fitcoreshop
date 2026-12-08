@@ -26,6 +26,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import AdminAnalyticsPanel from "@/components/AdminAnalyticsPanel";
+import { isPaymentMethod, paymentMethodLabel } from "@/lib/checkoutPricing";
 
 const CATEGORIES = [...PRODUCT_CATEGORIES];
 
@@ -61,6 +62,9 @@ type AdminOrder = {
   customer_phone: string;
   shipping_address: string | null;
   total_amount: number | string;
+  subtotal_amount?: number | string | null;
+  discount_amount?: number | string | null;
+  payment_method?: string | null;
   created_at: string | null;
   items: { title: string; quantity: number; price: number }[] | null;
 };
@@ -1015,6 +1019,11 @@ export default function AdminDashboard() {
                             <Clock size={13} className="text-blue-600" />
                             {formatOrderDateTime(order.created_at)}
                           </span>
+                          <span className="inline-flex items-center bg-amber-50 text-amber-800 px-2.5 py-1 rounded-md text-xs font-semibold border border-amber-200">
+                            {isPaymentMethod(order.payment_method)
+                              ? paymentMethodLabel(order.payment_method, "uz")
+                              : "Naqd pul"}
+                          </span>
                         </div>
                         <h4 className="font-bold text-base text-gray-900 mt-1">
                           {order.customer_name}
@@ -1028,6 +1037,11 @@ export default function AdminDashboard() {
                           {Number(order.total_amount).toLocaleString("uz-UZ")}{" "}
                           so‘m
                         </span>
+                        {Number(order.discount_amount) > 0 && (
+                          <span className="text-xs text-emerald-700 font-semibold block">
+                            −{Number(order.discount_amount).toLocaleString("uz-UZ")} so‘m (onlayn −2%)
+                          </span>
+                        )}
                         <span className="text-xs text-gray-400 sm:block hidden mt-0.5">
                           {formatOrderDateTime(order.created_at)}
                         </span>
