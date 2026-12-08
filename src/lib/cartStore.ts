@@ -1,9 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { trackAddToCart } from '@/lib/analyticsClient';
 
 export interface CartItem {
   id: string;
   title: string;
+  brand?: string;
+  category?: string;
   price: number;
   image_url: string;
   flavor?: string;
@@ -14,6 +17,8 @@ export interface CartItem {
 type AddableCartProduct = {
   id: string;
   title: string;
+  brand?: string | null;
+  category?: string | null;
   price: number | string;
   image_url?: string | null;
   flavor?: string | null;
@@ -44,27 +49,41 @@ export const useCartStore = create<CartStore>()(
               item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
             ),
           });
+          trackAddToCart(
+            {
+              id: existing.id,
+              title: existing.title,
+              brand: existing.brand ?? product.brand,
+              category: existing.category ?? product.category,
+              price: existing.price,
+              flavor: existing.flavor,
+              weight_volume: existing.weight_volume,
+            },
+            1,
+          );
         } else {
+          const nextItem: CartItem = {
+            id: product.id,
+            title: product.title,
+            brand: product.brand || undefined,
+            category: product.category || undefined,
+            price: Number(product.price),
+            image_url: product.image_url || "/product-placeholder.svg",
+            flavor: product.flavor || undefined,
+            weight_volume: product.weight_volume || undefined,
+            quantity: 1,
+          };
           set({
-            items: [
-              ...currentItems,
-              {
-                id: product.id,
-                title: product.title,
-                price: Number(product.price),
-                image_url: product.image_url || "/product-placeholder.svg",
-                flavor: product.flavor || undefined,
-                weight_volume: product.weight_volume || undefined,
-                quantity: 1,
-              },
-            ],
+            items: [...currentItems, nextItem],
           });
+          trackAddToCart(nextItem, 1);
         }
       },
       removeItem: (id) => {
         set({ items: get().items.filter((item) => item.id !== id) });
       },
       updateQuantity: (id, delta) => {
+        const target = delta > 0 ? get().items.find((item) => item.id === id) : undefined;
         set({
           items: get()
             .items.map((item) => {
@@ -76,6 +95,9 @@ export const useCartStore = create<CartStore>()(
             })
             .filter(Boolean) as CartItem[],
         });
+        if (target && delta > 0) {
+          trackAddToCart(target, delta);
+        }
       },
       clearCart: () => set({ items: [] }),
       totalPrice: () =>

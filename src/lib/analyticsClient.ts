@@ -2,6 +2,76 @@
 
 const VISITOR_KEY = "fitcore_visitor_id";
 const SESSION_KEY = "fitcore_session_id";
+const PURCHASED_TX_KEY = "fitcore_ga_purchased_tx";
+
+export type GaEcommerceProduct = {
+  id: string | number;
+  title: string;
+  brand?: string | null;
+  category?: string | null;
+  subcategory?: string | null;
+  flavor?: string | null;
+  weight_volume?: string | null;
+  price: number | string;
+  quantity?: number;
+};
+
+type GtagFn = (...args: unknown[]) => void;
+
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: GtagFn;
+  }
+}
+
+/** Returns true only on storefront routes (excludes /admin and admin.* host). */
+export function isStorefrontAnalyticsEnabled(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.location.pathname.startsWith("/admin")) return false;
+  if (window.location.hostname.startsWith("admin.")) return false;
+  return true;
+}
+
+function sendGtagEvent(eventName: string, params: Record<string, unknown>) {
+  if (!isStorefrontAnalyticsEnabled()) return;
+  if (!process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID) return;
+  try {
+    window.dataLayer = window.dataLayer || [];
+    if (!window.gtag) {
+      window.gtag = function gtag() {
+        // Google gtag.js requires queuing Arguments objects in dataLayer.
+        // eslint-disable-next-line prefer-rest-params
+        window.dataLayer?.push(arguments);
+      };
+    }
+    window.gtag("event", eventName, params);
+  } catch {
+    // Never block storefront interactions if analytics fails.
+  }
+}
+
+function toGaItem(product: GaEcommerceProduct, quantityOverride?: number) {
+  const price = Number(product.price);
+  const safePrice = Number.isFinite(price) && price >= 0 ? price : 0;
+  const variant = [
+    product.weight_volume?.trim(),
+    product.flavor && product.flavor !== "Standart" ? product.flavor.trim() : "",
+  ]
+    .filter(Boolean)
+    .join(" / ");
+
+  return {
+    item_id: String(product.id),
+    item_name: product.title,
+    ...(product.brand ? { item_brand: product.brand } : {}),
+    ...(product.category ? { item_category: product.category } : {}),
+    ...(product.subcategory ? { item_category2: product.subcategory } : {}),
+    ...(variant ? { item_variant: variant } : {}),
+    price: safePrice,
+    quantity: quantityOverride ?? product.quantity ?? 1,
+  };
+}
 
 function safeId(prefix: string) {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -37,8 +107,7 @@ function getSessionId(): string | null {
 }
 
 function sendEvent(payload: Record<string, unknown>) {
-  if (typeof window === "undefined") return;
-  if (window.location.pathname.startsWith("/admin")) return;
+  if (!isStorefrontAnalyticsEnabled()) return;
 
   const visitorId = getVisitorId();
   const sessionId = getSessionId();
@@ -58,7 +127,7 @@ function sendEvent(payload: Record<string, unknown>) {
 }
 
 export function trackPageView(path: string) {
-  if (typeof window === "undefined" || path.startsWith("/admin")) return;
+  if (!isStorefrontAnalyticsEnabled() || path.startsWith("/admin")) return;
   try {
     const key = `fitcore_pv_${path}`;
     if (sessionStorage.getItem(key)) return;
@@ -70,7 +139,7 @@ export function trackPageView(path: string) {
 }
 
 export function trackProductView(productId: string, productTitle: string) {
-  if (typeof window === "undefined" || !productId) return;
+  if (!isStorefrontAnalyticsEnabled() || !productId) return;
   try {
     const key = `fitcore_prod_${productId}`;
     if (sessionStorage.getItem(key)) return;
@@ -89,7 +158,7 @@ export function trackProductView(productId: string, productTitle: string) {
 let lastTrackedSearch = "";
 
 export function trackSearch(query: string, resultsCount: number) {
-  if (typeof window === "undefined") return;
+  if (!isStorefrontAnalyticsEnabled()) return;
   const normalized = query.trim().replace(/\s+/g, " ");
   if (normalized.length < 2) return;
   const dedupeKey = `${normalized.toLowerCase()}::${resultsCount}`;
@@ -101,5 +170,82 @@ export function trackSearch(query: string, resultsCount: number) {
     searchQuery: normalized,
     resultsCount,
     path: "/",
+  });
+}
+
+/** Sends GA4 `view_item` ecommerce event on product detail pages. */
+export function trackViewItem(product: GaEcommerceProduct) {
+  if (!product?.id) return;
+  const item = toGaItem(product, 1);
+  sendGtagEvent("view_item", {
+    currency: "UZS",
+    value: item.price,
+    items: [item],
+  });
+}
+
+/** Sends GA4 `add_to_cart` ecommerce event when an item is added or incremented. */
+export function trackAddToCart(product: GaEcommerceProduct, quantity = 1) {
+  if (!product?.id || quantity <= 0) return;
+  const item = toGaItem(product, quantity);
+  sendGtagEvent("add_to_cart", {
+    currency: "UZS",
+    value: item.price * quantity,
+    items: [item],
+  });
+}
+
+/** Sends GA4 `begin_checkout` ecommerce event when CheckoutModal opens with items. */
+export function trackBeginCheckout(
+  products: GaEcommerceProduct[],
+  totalValue: number,
+) {
+  if (!products.length) return;
+  const items = products.map((product) => toGaItem(product));
+  const safeValue =
+    Number.isFinite(totalValue) && totalValue >= 0
+      ? totalValue
+      : items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  sendGtagEvent("begin_checkout", {
+    currency: "UZS",
+    value: safeValue,
+    items,
+  });
+}
+
+/** Sends GA4 `purchase` ecommerce event once per confirmed transaction ID. */
+export function trackPurchase({
+  transactionId,
+  value,
+  paymentMethod,
+  products,
+}: {
+  transactionId: string;
+  value: number;
+  paymentMethod?: string;
+  products: GaEcommerceProduct[];
+}) {
+  if (!transactionId || !products.length || !isStorefrontAnalyticsEnabled()) {
+    return;
+  }
+  try {
+    const raw = sessionStorage.getItem(PURCHASED_TX_KEY);
+    const seen = raw ? (JSON.parse(raw) as string[]) : [];
+    if (seen.includes(transactionId)) return;
+    sessionStorage.setItem(
+      PURCHASED_TX_KEY,
+      JSON.stringify([...seen.slice(-19), transactionId]),
+    );
+  } catch {
+    // Proceed when sessionStorage is unavailable.
+  }
+
+  sendGtagEvent("purchase", {
+    transaction_id: transactionId,
+    currency: "UZS",
+    value: Number.isFinite(value) && value >= 0 ? value : 0,
+    ...(paymentMethod ? { payment_type: paymentMethod } : {}),
+    items: products.map((product) => toGaItem(product)),
   });
 }

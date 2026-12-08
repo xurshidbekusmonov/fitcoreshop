@@ -1,5 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import StorefrontGa4 from "@/components/StorefrontGa4";
 import {
   buildSocialMetadata,
   storefrontDescription,
@@ -26,9 +27,13 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
   return (
     <html lang="uz">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {children}
+        <StorefrontGa4 gaId={gaId} />
+      </body>
     </html>
   );
 }

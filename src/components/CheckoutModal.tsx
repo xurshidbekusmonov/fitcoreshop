@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useState, useRef } from "react";
+import React, { useEffect, useId, useState, useRef } from "react";
 import dynamic from "next/dynamic";
 import {
   X,
@@ -16,6 +16,7 @@ import { formatPrice } from "@/lib/formatPrice";
 import { useDialog } from "@/lib/useDialog";
 import { useCartStore } from "@/lib/cartStore";
 import { useI18n } from "@/lib/useI18n";
+import { trackBeginCheckout, trackPurchase } from "@/lib/analyticsClient";
 import {
   calculateOrderPricing,
   isOnlinePaymentMethod,
@@ -47,12 +48,21 @@ export default function CheckoutModal({
   const [formError, setFormError] = useState("");
   const formId = useId();
   const pendingOrder = useRef<{ body: string; id: string } | null>(null);
+  const wasOpenRef = useRef(false);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialog(isOpen, onClose, dialogRef);
-  if (!isOpen) return null;
 
   const pricing = calculateOrderPricing(totalPrice(), paymentMethod);
+
+  useEffect(() => {
+    if (isOpen && !wasOpenRef.current && items.length > 0 && !isSuccess) {
+      trackBeginCheckout(items, pricing.totalAmount);
+    }
+    wasOpenRef.current = isOpen;
+  }, [isOpen, items, isSuccess, pricing.totalAmount]);
+
+  if (!isOpen) return null;
 
   const paymentOptions: {
     id: PaymentMethod;
@@ -96,14 +106,24 @@ export default function CheckoutModal({
         body: JSON.stringify({ ...order, requestId: pendingOrder.current.id }),
       });
 
+      const result = await res.json().catch(() => null);
       if (!res.ok) {
-        const result = await res.json().catch(() => null);
         if (result?.code === "PRICE_CHANGED") setFormError(t("orderPriceChanged"));
         else if (result?.code === "PRODUCT_UNAVAILABLE")
           setFormError(t("orderProductUnavailable"));
         else setFormError(t("orderError"));
         return;
       }
+
+      const transactionId = result?.orderId
+        ? String(result.orderId)
+        : pendingOrder.current.id;
+      trackPurchase({
+        transactionId,
+        value: pricing.totalAmount,
+        paymentMethod,
+        products: items,
+      });
 
       pendingOrder.current = null;
       setConfirmedOrder({ method: paymentMethod, total: pricing.totalAmount });

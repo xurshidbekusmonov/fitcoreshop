@@ -132,7 +132,12 @@ export async function POST(request: NextRequest) {
       { status: 500 },
     );
   }
-  if (previous.data) return NextResponse.json({ success: true });
+  if (previous.data) {
+    return NextResponse.json({
+      success: true,
+      orderId: String(previous.data.id),
+    });
+  }
 
   const ids = [...order.quantities.keys()];
   const { data: products, error: productError } = await database
@@ -281,5 +286,5 @@ export async function POST(request: NextRequest) {
     await notifyTelegram(orderId, message);
   });
 
-  return NextResponse.json({ success: true }, { status: 201 });
+  return NextResponse.json({ success: true, orderId }, { status: 201 });
 }

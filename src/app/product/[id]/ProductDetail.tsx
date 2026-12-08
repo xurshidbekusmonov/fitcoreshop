@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useCartStore } from '@/lib/cartStore';
@@ -8,7 +8,7 @@ import { ArrowLeft, ShoppingCart, ShieldCheck, Truck, RotateCcw, Plus, Minus, X 
 import { formatPrice } from '@/lib/formatPrice';
 import { useI18n } from '@/lib/useI18n';
 import { hasProductImage, isProductAvailable, productGoal } from '@/lib/productGoals';
-import { trackProductView } from '@/lib/analyticsClient';
+import { trackProductView, trackViewItem } from '@/lib/analyticsClient';
 import { productDisplayName } from '@/lib/productSeo';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import CartButton from '@/components/CartButton';
@@ -25,6 +25,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const viewedGaIdRef = useRef<string | null>(null);
   const { lang, t, tCategory, tSubcategory, tGoal } = useI18n();
 
   const items = useCartStore((state) => state.items);
@@ -54,6 +55,10 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
 
       setProduct(data);
       trackProductView(String(data.id), data.title);
+      if (viewedGaIdRef.current !== String(data.id)) {
+        viewedGaIdRef.current = String(data.id);
+        trackViewItem(data);
+      }
 
       const targetGoal = productGoal(data);
       const selectFields =
