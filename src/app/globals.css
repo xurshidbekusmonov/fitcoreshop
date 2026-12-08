@@ -759,23 +759,86 @@ select:focus-visible {
 .brands-section {
   margin-bottom: 56px;
 }
-.brands-section > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+.brands-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 14px;
   margin-top: 24px;
 }
-.brands-section button {
+.brand-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 14px 12px;
+  text-align: left;
+  box-shadow: var(--shadow-card);
+  transition:
+    transform var(--motion-fast) var(--ease-ui),
+    box-shadow var(--motion-fast) var(--ease-ui),
+    border-color var(--motion-fast) var(--ease-ui);
+}
+.brand-logo-box {
+  width: 100%;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  background: #fff;
+  border-radius: 10px;
+}
+.brand-logo-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 4px;
+}
+.brand-monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--hero-bg);
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.brand-card-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  min-width: 180px;
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
+  gap: 8px;
+  width: 100%;
+  padding-top: 10px;
+  border-top: 1px solid var(--surface-soft);
+  font-size: 13px;
   font-weight: 600;
+  color: var(--text-primary);
+}
+.brand-card-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brand-card-foot svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition:
+    transform var(--motion-fast) var(--ease-ui),
+    color var(--motion-fast) var(--ease-ui);
 }
 .delivery-section {
   display: grid;
@@ -988,6 +1051,15 @@ select:focus-visible {
   }
   .goal-card:hover img {
     transform: translateY(-2px);
+  }
+  .brand-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--border-strong);
+  }
+  .brand-card:hover .brand-card-foot svg {
+    transform: translateX(2px);
+    color: var(--text-primary);
   }
   a:hover {
     color: inherit;
@@ -1277,15 +1349,28 @@ select:focus-visible {
   .brands-section {
     margin-bottom: 36px;
   }
-  .brands-section > div {
+  .brands-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+    margin-top: 16px;
   }
-  .brands-section button {
-    min-width: 0;
-    width: calc(50% - 5px);
-    padding: 16px 12px;
+  .brand-card {
+    padding: 10px 10px 9px;
     gap: 8px;
-    font-size: 13px;
+    border-radius: 12px;
+  }
+  .brand-logo-box {
+    height: 52px;
+    padding: 4px 6px;
+  }
+  .brand-monogram {
+    min-width: 44px;
+    height: 36px;
+    font-size: 14px;
+  }
+  .brand-card-foot {
+    padding-top: 8px;
+    font-size: 12px;
   }
   .delivery-section {
     grid-template-columns: 1fr;

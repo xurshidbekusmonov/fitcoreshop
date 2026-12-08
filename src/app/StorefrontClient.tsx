@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Features from "@/components/Features";
+import BrandLogo from "@/components/BrandLogo";
 import ProductCard, { Product } from "@/components/ProductCard";
 import CartDrawer from "@/components/CartDrawer";
 import CheckoutModal from "@/components/CheckoutModal";
@@ -210,13 +211,24 @@ export default function StorefrontClient({
     );
   }, [products, selectedCategory, filterOpen, draft.category]);
 
-  const brands = [
-    ...new Map(
-      products
-        .filter((p) => p.brand)
-        .map((p) => [p.brand!.toLowerCase().trim(), p.brand!]),
-    ).values(),
-  ];
+  const brands = useMemo(() => {
+    const counts = new Map<string, { name: string; count: number }>();
+    for (const p of products) {
+      if (!p.brand) continue;
+      const trimmed = p.brand.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      const entry = counts.get(key);
+      if (entry) {
+        entry.count += 1;
+      } else {
+        counts.set(key, { name: trimmed, count: 1 });
+      }
+    }
+    return [...counts.values()]
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      .map((entry) => entry.name);
+  }, [products]);
 
   const filtered = useMemo(() => {
     const list = products.filter(
@@ -653,23 +665,31 @@ export default function StorefrontClient({
           {brands.length > 0 && (
             <section className="container brands-section" id="brands">
               <h2>{t("brands")}</h2>
-              <div>
+              <div className="brands-grid">
                 {(showBrands ? brands : brands.slice(0, 12)).map((b) => (
                   <button
                     key={b}
+                    type="button"
+                    className="brand-card"
                     onClick={() => {
                       reset();
                       setBrand(b);
                       scroll();
                     }}
                   >
-                    {b}
-                    <ArrowRight size={17} />
+                    <div className="brand-logo-box">
+                      <BrandLogo brand={b} />
+                    </div>
+                    <div className="brand-card-foot">
+                      <span className="brand-card-name">{b}</span>
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </div>
                   </button>
                 ))}
               </div>
               {brands.length > 12 && (
                 <button
+                  type="button"
                   className="load-more"
                   onClick={() => setShowBrands(!showBrands)}
                 >
