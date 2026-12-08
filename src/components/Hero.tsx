@@ -6,7 +6,7 @@ import type { Product } from "@/components/ProductCard";
 import { useI18n } from "@/lib/useI18n";
 
 const SLIDE_COUNT = 3;
-const AUTO_ROTATE_MS = 5500;
+const AUTO_ROTATE_MS = 3000;
 
 const SHOWCASE_BRANDS = [
   { name: "Optimum Nutrition", logo: "/brands/optimum-nutrition.png" },
@@ -63,7 +63,7 @@ export default function Hero({
     }, AUTO_ROTATE_MS);
 
     return () => clearInterval(timer);
-  }, [paused]);
+  }, [paused, activeIndex]);
 
   const brandHeadline =
     brandCount > 0
@@ -78,9 +78,17 @@ export default function Hero({
     >
       <div
         className="sport-hero hero-carousel"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocusCapture={() => setPaused(true)}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") setPaused(true);
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "mouse") setPaused(false);
+        }}
+        onFocusCapture={(e) => {
+          if (e.target instanceof Element && e.target.matches(":focus-visible")) {
+            setPaused(true);
+          }
+        }}
         onBlurCapture={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
             setPaused(false);
@@ -90,6 +98,10 @@ export default function Hero({
           const touch = e.touches[0];
           touchStart.current = { x: touch.clientX, y: touch.clientY };
           setPaused(true);
+        }}
+        onTouchCancel={() => {
+          touchStart.current = null;
+          setPaused(false);
         }}
         onTouchEnd={(e) => {
           const start = touchStart.current;
