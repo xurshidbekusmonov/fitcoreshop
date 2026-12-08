@@ -17,10 +17,26 @@ export const translations = {
     catalogMenuAria: "Katalog menyusi",
 
     // Hero
+    heroCarouselLabel: "Asosiy reklama bannerlari",
+    heroPrevSlide: "Oldingi banner",
+    heroNextSlide: "Keyingi banner",
+    heroSlidePrefix: "Banner",
+    heroSlide1Badge: "FitCoreShop",
     heroTitleLine1: "Har bir mashqqa",
     heroTitleLine2: "munosib quvvat.",
     heroSubtitle: "Maqsadingizga mos sport ozuqalari.",
     viewCatalog: "Katalogni ko‘rish",
+    heroSlide2Badge: "Onlayn foyda",
+    heroSlide2Title1: "Onlayn to‘lovda −2%",
+    heroSlide2Title2: "500 mingdan bepul.",
+    heroSlide2Subtitle: "Payme, Click yoki karta bilan to‘lang — yetkazib berish qulay.",
+    heroSlide2Cta: "Tanlashni boshlash",
+    heroSlide3Badge: "100% Original",
+    heroSlide3Title1Fallback: "Mashhur jahon brendlari",
+    heroSlide3Title1Suffix: "ta jahon brendi",
+    heroSlide3Title2: "kafolatlangan sifat.",
+    heroSlide3Subtitle: "Optimum Nutrition, NOW Foods, Rule 1, Kevin Levrone va boshqalar.",
+    heroSlide3Cta: "Brendlarni ko‘rish",
 
     // Features
     featCatalog: "Sport ozuqalari katalogi",
@@ -186,10 +202,26 @@ export const translations = {
     catalogMenuAria: "Меню каталога",
 
     // Hero
+    heroCarouselLabel: "Основные рекламные баннеры",
+    heroPrevSlide: "Предыдущий баннер",
+    heroNextSlide: "Следующий баннер",
+    heroSlidePrefix: "Баннер",
+    heroSlide1Badge: "FitCoreShop",
     heroTitleLine1: "Достойная энергия",
     heroTitleLine2: "для каждой тренировки.",
     heroSubtitle: "Спортивное питание под ваши цели.",
     viewCatalog: "Смотреть каталог",
+    heroSlide2Badge: "Онлайн-выгода",
+    heroSlide2Title1: "Скидка −2% онлайн",
+    heroSlide2Title2: "От 500 тыс. бесплатно.",
+    heroSlide2Subtitle: "Оплата через Payme, Click или картой — быстрая доставка.",
+    heroSlide2Cta: "Перейти к выбору",
+    heroSlide3Badge: "100% Оригинал",
+    heroSlide3Title1Fallback: "Ведущие мировые бренды",
+    heroSlide3Title1Suffix: "мировых брендов",
+    heroSlide3Title2: "с гарантией качества.",
+    heroSlide3Subtitle: "Optimum Nutrition, NOW Foods, Rule 1, Kevin Levrone и другие.",
+    heroSlide3Cta: "Смотреть бренды",
 
     // Features
     featCatalog: "Каталог спортивного питания",

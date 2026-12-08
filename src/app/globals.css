@@ -1419,12 +1419,43 @@ select:focus-visible {
     scroll-behavior: auto !important;
   }
 }
-/* Campaign artwork is independent of catalog photography. */
-.campaign-hero {
+/* Campaign artwork & hero carousel. */
+.hero-carousel {
   display: block;
+  min-height: 316px;
+  border-radius: 24px;
+  overflow: hidden;
+  position: relative;
+  background: var(--hero-bg);
+  color: white;
+}
+.hero-track {
+  display: flex;
+  width: 100%;
+  transition: transform 0.48s var(--ease-ui);
+  will-change: transform;
+}
+.hero-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  min-height: 316px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hero-slide-split {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  align-items: center;
+  background:
+    radial-gradient(circle at 82% 28%, rgb(242 201 40 / 16%), transparent 52%),
+    var(--hero-bg);
+}
+.campaign-hero {
+  display: flex;
+  align-items: center;
   position: relative;
   isolation: isolate;
-  min-height: 214px;
 }
 .campaign-art {
   position: absolute;
@@ -1434,16 +1465,173 @@ select:focus-visible {
   object-fit: cover;
   z-index: -1;
 }
-.campaign-hero .hero-copy {
-  max-width: 650px;
-  padding: 24px 40px;
+.hero-carousel .hero-copy {
+  max-width: 660px;
+  padding: 30px 24px 44px 60px;
+  z-index: 2;
 }
-.campaign-hero h1 {
-  font-size: clamp(32px, 4vw, 46px);
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: rgb(242 201 40 / 15%);
+  border: 1px solid rgb(242 201 40 / 35%);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hero-carousel .hero-copy h1,
+.hero-carousel .hero-slide-heading {
+  font-size: clamp(30px, 3.6vw, 46px);
   line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 0;
+  text-wrap: balance;
 }
-.campaign-hero .primary-action {
-  margin-top: 16px;
+.hero-carousel .hero-copy h1 span,
+.hero-carousel .hero-slide-heading span {
+  color: var(--accent);
+}
+.hero-carousel .hero-copy p {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-on-dark-secondary);
+  margin: 12px 0 18px;
+  max-width: 500px;
+}
+.hero-carousel .primary-action {
+  margin-top: 0;
+}
+.hero-carousel .hero-products {
+  height: 100%;
+  min-height: 316px;
+  padding: 18px 72px 26px 0;
+}
+.hero-carousel .hero-arc {
+  width: 360px;
+  height: 360px;
+  border-width: 38px;
+  right: -28px;
+  bottom: -170px;
+}
+.hero-carousel .hero-product {
+  width: 30%;
+  padding: 10px;
+}
+.hero-carousel .hero-product img {
+  height: 155px;
+}
+.hero-carousel .hero-product-0 {
+  width: 38%;
+}
+.hero-carousel .hero-product-0 img {
+  height: 210px;
+}
+.hero-brands-stage {
+  position: relative;
+  height: 100%;
+  min-height: 316px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 68px 38px 8px;
+  isolation: isolate;
+}
+.hero-brands-glow {
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(242 201 40 / 28%), transparent 70%);
+  z-index: -1;
+  pointer-events: none;
+}
+.hero-brands-mosaic {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 410px;
+}
+.hero-brand-tile {
+  height: 60px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 28%);
+}
+.hero-brand-tile img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.hero-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: rgb(16 17 20 / 68%);
+  border: 1px solid rgb(255 255 255 / 18%);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast);
+}
+.hero-arrow:hover {
+  background: rgb(16 17 20 / 92%);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.hero-arrow:active {
+  transform: translateY(-50%) scale(0.95);
+}
+.hero-arrow-prev {
+  left: 12px;
+}
+.hero-arrow-next {
+  right: 12px;
+}
+.hero-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(16 17 20 / 55%);
+}
+.hero-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 42%);
+  transition:
+    width var(--motion-base) var(--ease-ui),
+    background var(--motion-fast);
+}
+.hero-dot.is-active {
+  width: 24px;
+  background: var(--accent);
 }
 .admin-link {
   display: flex;
@@ -1522,39 +1710,95 @@ select:focus-visible {
     justify-content: center;
     padding: 0;
   }
-  .campaign-hero {
-    min-height: 178px;
+  .hero-carousel,
+  .hero-slide {
+    min-height: 236px;
+    border-radius: 18px;
+  }
+  .hero-arrow {
+    display: none;
   }
   .campaign-art {
     object-position: 72% center;
   }
-  .campaign-hero:before {
+  .hero-slide:before {
     content: "";
     position: absolute;
     inset: 0;
     background: linear-gradient(
       90deg,
-      #17191df2 0%,
-      #17191dbb 43%,
-      transparent 85%
+      #17191dfa 0%,
+      #17191df2 56%,
+      #17191d78 100%
     );
-    z-index: 0;
+    z-index: 1;
     pointer-events: none;
   }
-  .campaign-hero .hero-copy {
+  .hero-carousel .hero-copy {
     position: relative;
-    padding: 20px 16px;
-    max-width: 92%;
-    z-index: 1;
+    padding: 18px 16px 38px;
+    max-width: 100%;
+    z-index: 2;
   }
-  .campaign-hero h1 {
-    font-size: clamp(23px, 7vw, 32px);
+  .hero-eyebrow {
+    font-size: 10px;
+    margin-bottom: 6px;
   }
-  .campaign-hero .primary-action {
-    margin-top: 12px;
-    min-height: 44px;
-    padding: 0 12px;
+  .hero-carousel .hero-copy h1,
+  .hero-carousel .hero-slide-heading {
+    font-size: clamp(22px, 6.4vw, 30px);
+    text-shadow: 0 2px 12px rgb(0 0 0 / 45%);
+  }
+  .hero-carousel .hero-copy p {
     font-size: 13px;
+    margin: 8px 0 12px;
+    max-width: 78%;
+    text-shadow: 0 1px 10px rgb(0 0 0 / 55%);
+  }
+  .hero-carousel .primary-action {
+    margin-top: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  .hero-slide-split {
+    display: flex;
+    align-items: center;
+  }
+  .hero-carousel .hero-products,
+  .hero-brands-stage {
+    position: absolute;
+    right: -24px;
+    top: 0;
+    bottom: 0;
+    width: 48%;
+    min-height: 0;
+    padding: 12px;
+    opacity: 0.34;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .hero-carousel .hero-arc {
+    width: 210px;
+    height: 210px;
+    border-width: 24px;
+    right: -40px;
+    bottom: -95px;
+  }
+  .hero-carousel .hero-product img {
+    height: 92px;
+  }
+  .hero-carousel .hero-product-0 img {
+    height: 124px;
+  }
+  .hero-brands-mosaic {
+    gap: 6px;
+    max-width: 176px;
+  }
+  .hero-brand-tile {
+    height: 40px;
+    padding: 5px 7px;
+    border-radius: 8px;
   }
   .quick-categories {
     gap: 6px;

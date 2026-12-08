@@ -6,6 +6,7 @@ import {
   PRODUCT_GOALS,
   catalogSortTier,
   hasProductImage,
+  isProductAvailable,
   productGoal,
   subcategoriesForCategory,
 } from "@/lib/productGoals";
@@ -283,9 +284,28 @@ export default function StorefrontClient({
     return () => clearTimeout(timer);
   }, [loading, searchQuery, filtered.length]);
 
+  const heroFeaturedProducts = useMemo(() => {
+    const picked: Product[] = [];
+    const seenBrands = new Set<string>();
+    for (const p of products) {
+      if (!isProductAvailable(p) || !hasProductImage(p.image_url)) continue;
+      const bKey = (p.brand || "").toLowerCase().trim();
+      if (bKey && seenBrands.has(bKey)) continue;
+      if (bKey) seenBrands.add(bKey);
+      picked.push(p);
+      if (picked.length === 3) break;
+    }
+    return picked;
+  }, [products]);
+
   const scroll = () =>
     document
       .getElementById("catalog-section")
+      ?.scrollIntoView();
+
+  const scrollToBrands = () =>
+    document
+      .getElementById("brands")
       ?.scrollIntoView();
 
   const reset = () => {
@@ -466,7 +486,12 @@ export default function StorefrontClient({
       />
       {!isSearching && (
         <>
-          <Hero onScrollToCatalog={scroll} />
+          <Hero
+            onScrollToCatalog={scroll}
+            onScrollToBrands={scrollToBrands}
+            featuredProducts={heroFeaturedProducts}
+            brandCount={brands.length}
+          />
           <nav className="container quick-categories" aria-label={t("catalog")}>
             {quickCategories.map(({ name, Icon }) => (
               <button
