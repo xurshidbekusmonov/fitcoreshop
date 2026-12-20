@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import type { Product } from "@/components/ProductCard";
 import {
   buildSocialMetadata,
   defaultOgImage,
@@ -9,7 +8,7 @@ import {
   storefrontStructuredData,
   storefrontTitle,
 } from "@/lib/productSeo";
-import { supabase } from "@/lib/supabase";
+import { loadStoreProducts } from "@/lib/storeCatalogServer";
 import StorefrontClient from "./StorefrontClient";
 
 export const dynamic = "force-dynamic";
@@ -26,24 +25,8 @@ export const metadata: Metadata = {
   }),
 };
 
-async function loadInitialProducts(): Promise<Product[] | null> {
-  if (
-    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  ) {
-    return null;
-  }
-  try {
-    const { data, error } = await supabase.from("products").select("*");
-    if (error || !data) return null;
-    return data.map((item) => ({ ...item, id: String(item.id) }));
-  } catch {
-    return null;
-  }
-}
-
 export default async function Home() {
-  const initialProducts = await loadInitialProducts();
+  const initialProducts = await loadStoreProducts();
   const schema = serializeJsonLd(storefrontStructuredData());
 
   return (

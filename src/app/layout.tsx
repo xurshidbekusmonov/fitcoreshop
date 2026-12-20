@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import StorefrontGa4 from "@/components/StorefrontGa4";
+import StorefrontPageTracker from "@/components/StorefrontPageTracker";
 import {
   buildSocialMetadata,
   storefrontDescription,
@@ -32,6 +33,7 @@ export default function RootLayout({
     <html lang="uz">
       <body className="antialiased">
         {children}
+        <StorefrontPageTracker />
         <StorefrontGa4 gaId={gaId} />
       </body>
     </html>

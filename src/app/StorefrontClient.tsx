@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import { ArrowRight, Dumbbell, Package, Pill, SlidersHorizontal, X, Zap } from "lucide-react";
 import { useDialog } from "@/lib/useDialog";
@@ -10,17 +11,19 @@ import {
   productGoal,
   subcategoriesForCategory,
 } from "@/lib/productGoals";
+import { brandPath, categoryPath } from "@/lib/catalogRoutes";
 import { supabase } from "@/lib/supabase";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Features from "@/components/Features";
 import BrandLogo from "@/components/BrandLogo";
+import ShopFooter from "@/components/ShopFooter";
 import ProductCard, { Product } from "@/components/ProductCard";
 import CartDrawer from "@/components/CartDrawer";
 import CheckoutModal from "@/components/CheckoutModal";
 import { useI18n } from "@/lib/useI18n";
 import { catalogMatches } from "@/lib/catalogSearch";
-import { trackPageView, trackSearch } from "@/lib/analyticsClient";
+import { trackSearch } from "@/lib/analyticsClient";
 
 const goals = [
   ["Mushak o‘stirish", "Proteinlar"],
@@ -92,7 +95,6 @@ export default function StorefrontClient({
   useDialog(filterOpen, () => setFilterOpen(false), filterRef);
   const [selectedGoal, setSelectedGoal] = useState("");
   const [restoreScroll, setRestoreScroll] = useState<number | null>(null);
-  const [showBrands, setShowBrands] = useState(false);
   const [draft, setDraft] = useState({
     category: "Barchasi",
     subcategory: "",
@@ -183,10 +185,6 @@ export default function StorefrontClient({
       // Navigation still works when storage is disabled.
     }
   };
-
-  useEffect(() => {
-    trackPageView("/");
-  }, []);
 
   useEffect(() => {
     const show = () => setSales(true);
@@ -280,7 +278,7 @@ export default function StorefrontClient({
     if (loading || searchQuery.trim().length < 2) return;
     const timer = setTimeout(() => {
       trackSearch(searchQuery, filtered.length);
-    }, 900);
+    }, 2000);
     return () => clearTimeout(timer);
   }, [loading, searchQuery, filtered.length]);
 
@@ -494,19 +492,10 @@ export default function StorefrontClient({
           />
           <nav className="container quick-categories" aria-label={t("catalog")}>
             {quickCategories.map(({ name, Icon }) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={selectedCategory === name}
-                onClick={() => {
-                  reset();
-                  if (selectedCategory !== name) setSelectedCategory(name);
-                  scroll();
-                }}
-              >
+              <Link key={name} href={categoryPath(name)}>
                 <Icon size={20} aria-hidden="true" />
                 {tCategory(name)}
-              </button>
+              </Link>
             ))}
           </nav>
         </>
@@ -651,9 +640,9 @@ export default function StorefrontClient({
           <section className="container goals-section" id="goals">
             <div className="section-heading">
               <h2>{t("chooseByGoal")}</h2>
-              <button onClick={scroll}>
+              <Link href="/katalog" className="section-link">
                 {t("allProducts")} <ArrowRight size={17} />
-              </button>
+              </Link>
             </div>
             <div className="goal-grid">
               {goals.map(([title, cat]) => {
@@ -689,18 +678,18 @@ export default function StorefrontClient({
           </section>
           {brands.length > 0 && (
             <section className="container brands-section" id="brands">
-              <h2>{t("brands")}</h2>
+              <div className="section-heading">
+                <h2>{t("brands")}</h2>
+                <Link href="/brend" className="section-link">
+                  {t("filterAllBrands")} ({brands.length}) <ArrowRight size={17} />
+                </Link>
+              </div>
               <div className="brands-grid">
-                {(showBrands ? brands : brands.slice(0, 12)).map((b) => (
-                  <button
+                {brands.slice(0, 12).map((b) => (
+                  <Link
                     key={b}
-                    type="button"
+                    href={brandPath(b)}
                     className="brand-card"
-                    onClick={() => {
-                      reset();
-                      setBrand(b);
-                      scroll();
-                    }}
                   >
                     <div className="brand-logo-box">
                       <BrandLogo brand={b} />
@@ -709,17 +698,13 @@ export default function StorefrontClient({
                       <span className="brand-card-name">{b}</span>
                       <ArrowRight size={16} aria-hidden="true" />
                     </div>
-                  </button>
+                  </Link>
                 ))}
               </div>
               {brands.length > 12 && (
-                <button
-                  type="button"
-                  className="load-more"
-                  onClick={() => setShowBrands(!showBrands)}
-                >
-                  {showBrands ? t("showLess") : t("filterAllBrands")}
-                </button>
+                <Link href="/brend" className="load-more">
+                  {t("filterAllBrands")} ({brands.length}) <ArrowRight size={17} />
+                </Link>
               )}
             </section>
           )}
@@ -742,39 +727,7 @@ export default function StorefrontClient({
           </section>
         </>
       )}
-      <footer className="shop-footer">
-        <div className="container">
-          <div>
-            <a href="#" className="brand">
-              FITCORE<span>SHOP</span>
-            </a>
-            <p>{t("footerSlogan")}</p>
-          </div>
-          <div>
-            <h3>{t("footerCatalog")}</h3>
-            {goals.map(([, c]) => (
-              <button
-                key={c}
-                onClick={() => {
-                  selectCategory(c);
-                  scroll();
-                }}
-              >
-                {tCategory(c)}
-              </button>
-            ))}
-          </div>
-          <div>
-            <h3>{t("footerCustomers")}</h3>
-            <a href="#delivery">{t("delivery")}</a>
-            <button onClick={() => setIsCartOpen(true)}>{t("cart")}</button>
-            <a href="#brands">{t("brands")}</a>
-          </div>
-        </div>
-        <div className="container footer-bottom">
-          {t("footerCopyright")}
-        </div>
-      </footer>
+      <ShopFooter onOpenCart={() => setIsCartOpen(true)} />
       {filterOpen && (
         <div className="filter-backdrop" onClick={() => setFilterOpen(false)}>
           <div

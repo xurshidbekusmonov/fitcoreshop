@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { Product } from "@/components/ProductCard";
+import { brandPath, categoryPath } from "@/lib/catalogRoutes";
 import { hasProductImage, isProductAvailable } from "@/lib/productGoals";
 
 export const storefrontOrigin = "https://www.fitcoreshop.uz";
@@ -144,6 +145,14 @@ export function productUrl(id: string) {
   return `${storefrontOrigin}/product/${encodeURIComponent(id)}`;
 }
 
+export function categoryUrl(category?: string | null) {
+  return `${storefrontOrigin}${categoryPath(category)}`;
+}
+
+export function brandUrl(brand: string) {
+  return `${storefrontOrigin}${brandPath(brand)}`;
+}
+
 export function productDisplayName(product: Product) {
   const title = product.title.trim();
   const featured = featuredProductNames[product.id];
@@ -219,5 +228,63 @@ export function productStructuredData(product: Product) {
         availability: isProductAvailable(product) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       },
     }),
+  };
+}
+
+export type BreadcrumbItem = {
+  name: string;
+  url: string;
+};
+
+/**
+ * Returns Schema.org BreadcrumbList + CollectionPage + ItemList JSON-LD for catalog and brand pages.
+ */
+export function collectionStructuredData({
+  name,
+  description,
+  url,
+  products,
+  breadcrumbs,
+}: {
+  name: string;
+  description: string;
+  url: string;
+  products: Product[];
+  breadcrumbs: readonly BreadcrumbItem[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: breadcrumbs.map((item, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: item.name,
+          item: item.url,
+        })),
+      },
+      {
+        "@type": "CollectionPage",
+        "@id": `${url}#collection`,
+        url,
+        name,
+        description,
+        inLanguage: "uz",
+        isPartOf: {
+          "@id": `${storefrontOrigin}/#website`,
+        },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: products.length,
+          itemListElement: products.slice(0, 100).map((product, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            url: productUrl(product.id),
+            name: productDisplayName(product),
+          })),
+        },
+      },
+    ],
   };
 }

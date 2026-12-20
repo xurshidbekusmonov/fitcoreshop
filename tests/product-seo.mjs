@@ -104,6 +104,13 @@ try {
   assert.match(homeHtml, /property="og:image" content="https:\/\/www\.fitcoreshop\.uz\/fitcore-training-banner\.webp"/);
   assert.match(homeHtml, /name="twitter:card" content="summary_large_image"/);
   assert.ok(homeHtml.includes(`href="/product/${id}"`), "SSR homepage missing product link");
+  assert.ok(homeHtml.includes('href="/katalog"'), "SSR homepage missing /katalog link");
+  assert.ok(homeHtml.includes('href="/katalog/proteinlar"'), "SSR homepage missing /katalog/proteinlar link");
+  assert.ok(homeHtml.includes('href="/katalog/kreatin"'), "SSR homepage missing /katalog/kreatin link");
+  assert.ok(homeHtml.includes('href="/katalog/vitaminlar"'), "SSR homepage missing /katalog/vitaminlar link");
+  assert.ok(homeHtml.includes('href="/katalog/geynerlar"'), "SSR homepage missing /katalog/geynerlar link");
+  assert.ok(homeHtml.includes('href="/brend"'), "SSR homepage missing /brend link");
+  assert.ok(homeHtml.includes('href="/brend/optimum-nutrition"'), "SSR homepage missing /brend/optimum-nutrition link");
   const homeJson = homeHtml.match(/<script type="application\/ld\+json">([^<]*)<\/script>/);
   assert.ok(homeJson, "Homepage structured data missing");
   const homeSchema = JSON.parse(homeJson[1]);
@@ -156,10 +163,58 @@ try {
   assert.equal(adminHostResponse.headers["x-robots-tag"], "noindex, nofollow");
   assert.match(adminHostResponse.text, /<meta name="robots" content="noindex, nofollow"/);
 
+  // Category and brand SEO archive pages
+  const catalogRes = await read("/katalog");
+  assert.equal(catalogRes.status, 200);
+  const catalogHtml = await catalogRes.text();
+  assert.ok(catalogHtml.includes('rel="canonical" href="https://www.fitcoreshop.uz/katalog"'));
+  assert.match(catalogHtml, /<h1[^>]*>Sport ozuqalari katalogi<\/h1>/);
+  assert.ok(catalogHtml.includes(`href="/product/${id}"`));
+  assert.ok(catalogHtml.includes(`href="/product/${dataUriId}"`));
+
+  const creatineRes = await read("/katalog/kreatin");
+  assert.equal(creatineRes.status, 200);
+  const creatineHtml = await creatineRes.text();
+  assert.match(creatineHtml, /<title>Kreatin.*FitCoreShop<\/title>/);
+  assert.ok(creatineHtml.includes('rel="canonical" href="https://www.fitcoreshop.uz/katalog/kreatin"'));
+  assert.match(creatineHtml, /<h1[^>]*>Kreatin<\/h1>/);
+  assert.ok(creatineHtml.includes(`href="/product/${id}"`), "Category page missing matching product link");
+  assert.ok(!creatineHtml.includes(`href="/product/${dataUriId}"`), "Category page leaked product from another category");
+  const creatineJson = creatineHtml.match(/<script type="application\/ld\+json">([^<]*)<\/script>/);
+  assert.ok(creatineJson, "Category structured data missing");
+  const creatineSchema = JSON.parse(creatineJson[1]);
+  assert.ok(creatineSchema["@graph"].some((node) => node["@type"] === "CollectionPage"));
+  assert.ok(creatineSchema["@graph"].some((node) => node["@type"] === "BreadcrumbList"));
+
+  const brandsRes = await read("/brend");
+  assert.equal(brandsRes.status, 200);
+  const brandsHtml = await brandsRes.text();
+  assert.ok(brandsHtml.includes('rel="canonical" href="https://www.fitcoreshop.uz/brend"'));
+  assert.ok(brandsHtml.includes('href="/brend/optimum-nutrition"'));
+
+  const onBrandRes = await read("/brend/optimum-nutrition");
+  assert.equal(onBrandRes.status, 200);
+  const onBrandHtml = await onBrandRes.text();
+  assert.match(onBrandHtml, /<title>Optimum Nutrition.*FitCoreShop<\/title>/);
+  assert.ok(onBrandHtml.includes('rel="canonical" href="https://www.fitcoreshop.uz/brend/optimum-nutrition"'));
+  assert.match(onBrandHtml, /<h1[^>]*>Optimum Nutrition mahsulotlari<\/h1>/);
+  assert.ok(onBrandHtml.includes(`href="/product/${id}"`));
+  assert.ok(onBrandHtml.includes(`href="/product/${dataUriId}"`));
+  const brandJson = onBrandHtml.match(/<script type="application\/ld\+json">([^<]*)<\/script>/);
+  assert.ok(brandJson, "Brand structured data missing");
+  const brandSchema = JSON.parse(brandJson[1]);
+  assert.ok(brandSchema["@graph"].some((node) => node["@type"] === "CollectionPage"));
+  assert.ok(brandSchema["@graph"].some((node) => node["@type"] === "BreadcrumbList"));
+
   // Sitemap, robots, and 404
   const sitemap = await read("/sitemap.xml");
   assert.equal(sitemap.status, 200);
   const sitemapXml = await sitemap.text();
+  assert.ok(sitemapXml.includes("<loc>https://www.fitcoreshop.uz/katalog</loc>"));
+  assert.ok(sitemapXml.includes("<loc>https://www.fitcoreshop.uz/katalog/kreatin</loc>"));
+  assert.ok(sitemapXml.includes("<loc>https://www.fitcoreshop.uz/katalog/proteinlar</loc>"));
+  assert.ok(sitemapXml.includes("<loc>https://www.fitcoreshop.uz/brend</loc>"));
+  assert.ok(sitemapXml.includes("<loc>https://www.fitcoreshop.uz/brend/optimum-nutrition</loc>"));
   assert.ok(sitemapXml.includes(`<loc>${canonical}</loc>`));
   assert.ok(sitemapXml.includes(`<loc>${dataUriCanonical}</loc>`));
   assert.ok(sitemapXml.includes(`<image:loc>${dataUriImageRoute}</image:loc>`));
@@ -171,6 +226,8 @@ try {
   assert.match(await robots.text(), /Sitemap: https:\/\/www\.fitcoreshop\.uz\/sitemap\.xml/);
   assert.equal((await read(`/product/${missingId}`)).status, 404);
   assert.equal((await read(`/product/${missingId}/image`)).status, 404);
+  assert.equal((await read("/katalog/mavjud-emas")).status, 404);
+  assert.equal((await read("/brend/mavjud-emas")).status, 404);
   console.log("Product SEO, image endpoint, homepage SSR, social cards, admin noindex, sitemap, robots and missing URL checks passed.");
 } finally {
   server.kill();

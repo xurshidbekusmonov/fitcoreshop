@@ -8,6 +8,7 @@ import { ArrowLeft, ShoppingCart, ShieldCheck, Truck, RotateCcw, Plus, Minus, X 
 import { formatPrice } from '@/lib/formatPrice';
 import { useI18n } from '@/lib/useI18n';
 import { hasProductImage, isProductAvailable, productGoal } from '@/lib/productGoals';
+import { brandPath, categoryPath, categoryToSlug } from '@/lib/catalogRoutes';
 import { trackProductView, trackViewItem } from '@/lib/analyticsClient';
 import { productDisplayName } from '@/lib/productSeo';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
@@ -136,6 +137,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
 
   const isUnavailable = product.stock === 0 || product.in_stock === false;
   const resolvedGoal = productGoal(product);
+  const categoryHref = categoryToSlug(product.category) ? categoryPath(product.category) : null;
   const descriptionText =
     lang === 'ru'
       ? product.description_ru || product.description
@@ -157,6 +159,19 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
       </header>
 
       <main className="detail-content max-w-6xl mx-auto px-4 py-10">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-gray-500 mb-4">
+          <Link href="/" className="hover:underline">{t("home")}</Link>
+          <span aria-hidden="true">/</span>
+          <Link href="/katalog" className="hover:underline">{t("catalog")}</Link>
+          {categoryHref && product.category && (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link href={categoryHref} className="hover:underline">{tCategory(product.category)}</Link>
+            </>
+          )}
+          <span aria-hidden="true">/</span>
+          <span className="text-gray-700 font-medium">{productDisplayName(product)}</span>
+        </nav>
         <div className="detail-card relative bg-white rounded-2xl border border-gray-200 p-6 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-10 shadow-xs">
           <Link
             href="/"
@@ -181,18 +196,32 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
           <div className="flex flex-col justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2 pr-12">
-                <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-0.5 rounded-full">
-                  {product.brand}
-                </span>
+                {product.brand && (
+                  <Link
+                    href={brandPath(product.brand)}
+                    className="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-0.5 rounded-full hover:underline"
+                  >
+                    {product.brand}
+                  </Link>
+                )}
                 {product.badge && (
                   <span className="bg-orange-100 text-orange-700 text-xs font-bold px-2.5 py-0.5 rounded-full">
                     {product.badge}
                   </span>
                 )}
                 {product.category && (
-                  <span className="bg-zinc-100 text-zinc-700 text-xs font-bold px-2.5 py-0.5 rounded-full">
-                    {tCategory(product.category)}
-                  </span>
+                  categoryHref ? (
+                    <Link
+                      href={categoryHref}
+                      className="bg-zinc-100 text-zinc-700 text-xs font-bold px-2.5 py-0.5 rounded-full hover:underline"
+                    >
+                      {tCategory(product.category)}
+                    </Link>
+                  ) : (
+                    <span className="bg-zinc-100 text-zinc-700 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                      {tCategory(product.category)}
+                    </span>
+                  )
                 )}
                 {product.subcategory && (
                   <span className="bg-zinc-100 text-zinc-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">

@@ -157,13 +157,17 @@ export function trackProductView(productId: string, productTitle: string) {
 
 let lastTrackedSearch = "";
 
+/**
+ * Records a finished search. Callers debounce typing; here we also skip a query
+ * that equals or merely shortens the last one sent (e.g. backspacing "ice pump" → "ice pu").
+ */
 export function trackSearch(query: string, resultsCount: number) {
   if (!isStorefrontAnalyticsEnabled()) return;
   const normalized = query.trim().replace(/\s+/g, " ");
   if (normalized.length < 2) return;
-  const dedupeKey = `${normalized.toLowerCase()}::${resultsCount}`;
-  if (lastTrackedSearch === dedupeKey) return;
-  lastTrackedSearch = dedupeKey;
+  const key = normalized.toLowerCase();
+  if (lastTrackedSearch && lastTrackedSearch.startsWith(key)) return;
+  lastTrackedSearch = key;
 
   sendEvent({
     eventType: "search",

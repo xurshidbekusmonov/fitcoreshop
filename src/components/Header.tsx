@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Search, X, Menu, ArrowRight } from "lucide-react";
 import CartButton from "./CartButton";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { CATEGORIES } from "./Categories";
+import { categoryPath } from "@/lib/catalogRoutes";
 import { useI18n } from "@/lib/useI18n";
 
 export default function Header({
@@ -15,9 +17,11 @@ export default function Header({
 }: {
   searchQuery: string;
   setSearchQuery: (s: string) => void;
-  setSelectedCategory: (s: string) => void;
+  setSelectedCategory?: (s: string) => void;
   onOpenCart: () => void;
 }) {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -71,7 +75,7 @@ export default function Header({
 
   const choose = (cat: string) => {
     if (searchQuery.trim()) setSearchQuery("");
-    setSelectedCategory(cat);
+    setSelectedCategory?.(cat);
     setOpen(false);
     scrollToResults(true);
   };
@@ -94,7 +98,7 @@ export default function Header({
             className="brand"
             href="/"
             onClick={() => {
-              setSelectedCategory("Barchasi");
+              setSelectedCategory?.("Barchasi");
               handleSearch("");
             }}
           >
@@ -152,26 +156,35 @@ export default function Header({
           >
             <Menu size={20} /> {t("catalog")}
           </button>
-          <a href="#goals">{t("byGoal")}</a>
-          <a href="#brands">{t("brands")}</a>
-          <button
-            onClick={() => {
-              choose("Barchasi");
-              window.dispatchEvent(new Event("show-sales"));
-            }}
-          >
-            {t("sales")}
-          </button>
-          <a href="#delivery">{t("delivery")}</a>
+          <Link href={isHome ? "#goals" : "/#goals"}>{t("byGoal")}</Link>
+          <Link href={isHome ? "#brands" : "/brend"}>{t("brands")}</Link>
+          {isHome ? (
+            <button
+              type="button"
+              onClick={() => {
+                choose("Barchasi");
+                window.dispatchEvent(new Event("show-sales"));
+              }}
+            >
+              {t("sales")}
+            </button>
+          ) : (
+            <Link href="/katalog">{t("allProducts")}</Link>
+          )}
+          <Link href={isHome ? "#delivery" : "/#delivery"}>{t("delivery")}</Link>
           <span className="nav-note">{t("navSlogan")}</span>
         </nav>
         <div ref={panel} id="shop-catalog-menu" className="catalog-menu container" hidden={!open}>
           <div>
             {CATEGORIES.map((cat) => (
-              <button key={cat.id} onClick={() => choose(cat.name)}>
+              <Link
+                key={cat.id}
+                href={categoryPath(cat.name)}
+                onClick={() => setOpen(false)}
+              >
                 {tCategory(cat.name)}
                 <ArrowRight size={16} />
-              </button>
+              </Link>
             ))}
             <Link className="mobile-admin-link" href="/admin">{t("admin")}</Link>
           </div>

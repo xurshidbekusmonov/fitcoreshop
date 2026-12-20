@@ -3,6 +3,7 @@ import { Language } from "./languageStore";
 export const translations = {
   uz: {
     // Header & Navigation
+    home: "Bosh sahifa",
     searchPlaceholder: "Mahsulot yoki brendni qidirish",
     catalog: "Katalog",
     byGoal: "Maqsad bo‘yicha",
@@ -188,6 +189,7 @@ export const translations = {
   },
   ru: {
     // Header & Navigation
+    home: "Главная",
     searchPlaceholder: "Поиск товаров или брендов",
     catalog: "Каталог",
     byGoal: "По целям",
