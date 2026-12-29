@@ -2,7 +2,23 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
+import { isAutomatedVisit } from "../src/lib/automatedVisit.ts";
 import { detectTrafficSource } from "../src/lib/trafficSource.ts";
+
+const chrome = "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0 Mobile Safari/537.36";
+const shop = "www.fitcoreshop.uz";
+for (const [expected, agent, host] of [
+  [true, "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/159.0 Safari/537.36", shop],
+  [true, `Mozilla/5.0 ${chrome} (compatible; Googlebot/2.1; +http://www.google.com/bot.html)`, shop],
+  [true, "Mozilla/5.0 (compatible; YandexBot/3.0)", shop],
+  [true, null, shop],
+  [true, `Mozilla/5.0 (Linux) ${chrome}`, "fitcoreshop-abc-fitcore2.vercel.app"],
+  [false, `Mozilla/5.0 (Linux; Android 14; CUBOT P80) ${chrome}`, shop],
+  [false, `Mozilla/5.0 (Linux; Android 15) ${chrome} Telegram-Android/11.4`, shop],
+  [false, "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Instagram 350.0", shop],
+]) {
+  assert.equal(isAutomatedVisit(agent, host), expected, String(agent));
+}
 
 for (const [expected, visit] of [
   ["google", { referrer: "https://www.google.com/" }],
@@ -128,6 +144,19 @@ const database = createServer(async (request, response) => {
       ).status,
       400,
     );
+
+    // Automated browsers get a normal answer but are never stored
+    const bot = await fetch(origin + "/api/analytics/track", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: origin,
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/159.0 Safari/537.36",
+      },
+      body: JSON.stringify({ eventType: "page_view", visitorId: "visitor_9999", path: "/" }),
+    });
+    assert.equal(bot.status, 200);
+    assert.equal(events.length, 0);
 
     // Valid events
     assert.equal(

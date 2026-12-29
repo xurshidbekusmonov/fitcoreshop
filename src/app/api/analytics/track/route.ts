@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAutomatedVisit } from "@/lib/automatedVisit";
 import { getStoreDatabase } from "@/lib/storeDatabase";
 import { isSameOrigin } from "@/lib/sameOrigin";
 import { isRecord, readStoreId } from "@/lib/storeInput";
@@ -9,6 +10,13 @@ const SAFE_ID_PATTERN = /^[a-zA-Z0-9_-]{8,64}$/;
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) {
     return NextResponse.json({ error: "Ruxsat berilmadi." }, { status: 403 });
+  }
+
+  if (isAutomatedVisit(request.headers.get("user-agent"), request.headers.get("host"))) {
+    return NextResponse.json(
+      { ok: true, skipped: true },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   }
 
   const body: unknown = await request.json().catch(() => null);
