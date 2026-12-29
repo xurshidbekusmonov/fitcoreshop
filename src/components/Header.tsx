@@ -7,6 +7,7 @@ import CartButton from "./CartButton";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { CATEGORIES } from "./Categories";
 import { categoryPath } from "@/lib/catalogRoutes";
+import { stripLanguage } from "@/lib/localePath";
 import { useI18n } from "@/lib/useI18n";
 
 export default function Header({
@@ -21,12 +22,12 @@ export default function Header({
   onOpenCart: () => void;
 }) {
   const pathname = usePathname();
-  const isHome = pathname === "/";
+  const isHome = stripLanguage(pathname) === "/";
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-  const { t, tCategory } = useI18n();
+  const { t, href, tCategory } = useI18n();
 
   useEffect(() => {
     if (!open) return;
@@ -96,7 +97,7 @@ export default function Header({
           </button>
           <Link
             className="brand"
-            href="/"
+            href={href("/")}
             onClick={() => {
               setSelectedCategory?.("Barchasi");
               handleSearch("");
@@ -156,8 +157,8 @@ export default function Header({
           >
             <Menu size={20} /> {t("catalog")}
           </button>
-          <Link href={isHome ? "#goals" : "/#goals"}>{t("byGoal")}</Link>
-          <Link href={isHome ? "#brands" : "/brend"}>{t("brands")}</Link>
+          <Link href={isHome ? "#goals" : href("/#goals")}>{t("byGoal")}</Link>
+          <Link href={isHome ? "#brands" : href("/brend")}>{t("brands")}</Link>
           {isHome ? (
             <button
               type="button"
@@ -169,9 +170,9 @@ export default function Header({
               {t("sales")}
             </button>
           ) : (
-            <Link href="/katalog">{t("allProducts")}</Link>
+            <Link href={href("/katalog")}>{t("allProducts")}</Link>
           )}
-          <Link href={isHome ? "#delivery" : "/#delivery"}>{t("delivery")}</Link>
+          <Link href={isHome ? "#delivery" : href("/#delivery")}>{t("delivery")}</Link>
           <span className="nav-note">{t("navSlogan")}</span>
         </nav>
         <div ref={panel} id="shop-catalog-menu" className="catalog-menu container" hidden={!open}>
@@ -179,7 +180,7 @@ export default function Header({
             {CATEGORIES.map((cat) => (
               <Link
                 key={cat.id}
-                href={categoryPath(cat.name)}
+                href={href(categoryPath(cat.name))}
                 onClick={() => setOpen(false)}
               >
                 {tCategory(cat.name)}

@@ -73,7 +73,7 @@ export default function StorefrontClient({
 }: {
   initialProducts: Product[] | null;
 }) {
-  const { t, tCategory, tSubcategory, tGoal } = useI18n();
+  const { t, href, tCategory, tSubcategory, tGoal } = useI18n();
 
   const [products, setProducts] = useState<Product[]>(initialProducts ?? []),
     [loading, setLoading] = useState(initialProducts === null),
@@ -497,7 +497,7 @@ export default function StorefrontClient({
           />
           <nav className="container quick-categories" aria-label={t("catalog")}>
             {quickCategories.map(({ name, Icon }) => (
-              <Link key={name} href={categoryPath(name)}>
+              <Link key={name} href={href(categoryPath(name))}>
                 <Icon size={20} aria-hidden="true" />
                 {tCategory(name)}
               </Link>
@@ -645,7 +645,7 @@ export default function StorefrontClient({
           <section className="container goals-section" id="goals">
             <div className="section-heading">
               <h2>{t("chooseByGoal")}</h2>
-              <Link href="/katalog" className="section-link">
+              <Link href={href("/katalog")} className="section-link">
                 {t("allProducts")} <ArrowRight size={17} />
               </Link>
             </div>
@@ -685,7 +685,7 @@ export default function StorefrontClient({
             <section className="container brands-section" id="brands">
               <div className="section-heading">
                 <h2>{t("brands")}</h2>
-                <Link href="/brend" className="section-link">
+                <Link href={href("/brend")} className="section-link">
                   {t("filterAllBrands")} ({brands.length}) <ArrowRight size={17} />
                 </Link>
               </div>
@@ -693,7 +693,7 @@ export default function StorefrontClient({
                 {brands.slice(0, 12).map((b) => (
                   <Link
                     key={b}
-                    href={brandPath(b)}
+                    href={href(brandPath(b))}
                     className="brand-card"
                   >
                     <div className="brand-logo-box">
@@ -707,7 +707,7 @@ export default function StorefrontClient({
                 ))}
               </div>
               {brands.length > 12 && (
-                <Link href="/brend" className="load-more">
+                <Link href={href("/brend")} className="load-more">
                   {t("filterAllBrands")} ({brands.length}) <ArrowRight size={17} />
                 </Link>
               )}

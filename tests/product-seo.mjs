@@ -208,6 +208,29 @@ try {
   assert.ok(brandSchema["@graph"].some((node) => node["@type"] === "CollectionPage"));
   assert.ok(brandSchema["@graph"].some((node) => node["@type"] === "BreadcrumbList"));
 
+  // Russian pages: server-rendered Russian text, own canonical, hreflang pair, and links that stay in /ru
+  for (const [path, heading] of [
+    ["/ru/katalog/kreatin", "Креатин в Ташкенте"],
+    ["/ru/katalog", "Каталог спортивного питания"],
+    ["/ru/brend/optimum-nutrition", "Optimum Nutrition в Ташкенте"],
+    [`/ru/product/${id}`, "Optimum Nutrition Creatine 360 g"],
+  ]) {
+    const res = await read(path);
+    assert.equal(res.status, 200, path);
+    const ruHtml = await res.text();
+    const uzPath = path.slice(3);
+    assert.ok(ruHtml.includes(`rel="canonical" href="https://www.fitcoreshop.uz${path}"`), `${path} canonical`);
+    assert.match(ruHtml, new RegExp(`hrefLang="uz" href="https://www\\.fitcoreshop\\.uz${uzPath}"`, "i"));
+    assert.match(ruHtml, new RegExp(`<h1[^>]*>${heading}</h1>`));
+    assert.match(ruHtml, /<title>[^<]*[а-яё]{4}[^<]*FitCoreShop<\/title>/i);
+    assert.ok(ruHtml.includes('href="/ru/katalog"'), `${path} links leave /ru`);
+  }
+  const ruHome = await (await read("/ru")).text();
+  assert.match(ruHome, /<title>Спортивное питание в Ташкенте/);
+  assert.ok(ruHome.includes(`href="/ru/product/${id}"`));
+  assert.match(html, /hrefLang="ru" href="https:\/\/www\.fitcoreshop\.uz\/ru\/product\//i);
+  assert.equal((await read("/ru/katalog/mavjud-emas")).status, 404);
+
   // Sitemap, robots, and 404
   const sitemap = await read("/sitemap.xml");
   assert.equal(sitemap.status, 200);
@@ -222,6 +245,9 @@ try {
   assert.ok(sitemapXml.includes(`<image:loc>${dataUriImageRoute}</image:loc>`));
   assert.ok(sitemapXml.includes("<lastmod>2026-12-01T10:00:00.000Z</lastmod>"));
   assert.ok(sitemapXml.includes("<image:loc>https://example.com/creatine.webp?w=800&amp;h=800</image:loc>"));
+
+  assert.ok(sitemapXml.includes("<loc>https://www.fitcoreshop.uz/ru/katalog/kreatin</loc>"));
+  assert.ok(sitemapXml.includes('hreflang="ru" href="https://www.fitcoreshop.uz/ru/katalog/kreatin"'));
 
   const robots = await read("/robots.txt");
   assert.equal(robots.status, 200);

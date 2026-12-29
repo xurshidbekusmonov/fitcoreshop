@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 import { CATEGORY_ROUTES, brandToSlug } from "@/lib/catalogRoutes";
 import {
   escapeSitemapXml,
+  languageAlternates,
   productSeoImageUrl,
-  productUrl,
   storefrontOrigin,
 } from "@/lib/productSeo";
 import { supabase } from "@/lib/supabase";
@@ -34,6 +34,17 @@ async function fetchSitemapPage(
 
   const { data, error } = await query.order("id").range(start, start + pageSize - 1);
   return { data: (data as SitemapRow[] | null) ?? null, error };
+}
+
+/** Lists each page once per language, with hreflang links between the two. */
+function withLanguages(entries: MetadataRoute.Sitemap): MetadataRoute.Sitemap {
+  return entries.flatMap((entry) => {
+    const path = entry.url.slice(storefrontOrigin.length);
+    return (["uz", "ru"] as const).map((lang) => {
+      const { canonical, languages } = languageAlternates(path, lang);
+      return { ...entry, url: canonical, alternates: { languages } };
+    });
+  });
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -94,7 +105,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         }
       }
       entries.push({
-        url: productUrl(String(row.id)),
+        url: `${storefrontOrigin}/product/${encodeURIComponent(String(row.id))}`,
         ...(lastModified && { lastModified }),
         changeFrequency: "weekly",
         priority: 0.8,
@@ -111,7 +122,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           priority: 0.8,
         });
       }
-      return entries;
+      return withLanguages(entries);
     }
   }
 }

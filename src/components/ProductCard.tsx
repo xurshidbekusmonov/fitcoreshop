@@ -34,7 +34,7 @@ export default function ProductCard({ item, onOpen }: { item: Product; onOpen?: 
     () => false,
   );
   const { items, addItem, updateQuantity } = useCartStore();
-  const { t, tCategory, tSubcategory } = useI18n();
+  const { t, href, tCategory, tSubcategory } = useI18n();
 
   const quantity = mounted
     ? items.find((i) => i.id === item.id)?.quantity || 0
@@ -43,7 +43,7 @@ export default function ProductCard({ item, onOpen }: { item: Product; onOpen?: 
 
   return (
     <article className="product-card">
-      <Link className="product-image" href={`/product/${item.id}`} onNavigate={onOpen}>
+      <Link className="product-image" href={href(`/product/${item.id}`)} onNavigate={onOpen}>
         <img
           src={item.image_url || "/product-placeholder.svg"}
           alt={item.title}
@@ -57,7 +57,7 @@ export default function ProductCard({ item, onOpen }: { item: Product; onOpen?: 
         {item.badge && <span className="product-badge">{item.badge}</span>}
       </Link>
       <div className="product-brand">{item.brand}</div>
-      <Link href={`/product/${item.id}`} onNavigate={onOpen}>
+      <Link href={href(`/product/${item.id}`)} onNavigate={onOpen}>
         <h3>{item.title}</h3>
       </Link>
       <p className="product-variant">

@@ -21,7 +21,7 @@ export default function BrandsArchiveClient({
 }: {
   brands: BrandSummaryCard[];
 }) {
-  const { t } = useI18n();
+  const { t, href, lang } = useI18n();
   const [searchQuery, setSearchQuery] = useState("");
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -42,7 +42,7 @@ export default function BrandsArchiveClient({
 
       <main className="container archive-main">
         <nav aria-label="Breadcrumb" className="archive-breadcrumbs">
-          <Link href="/">{t("home")}</Link>
+          <Link href={href("/")}>{t("home")}</Link>
           <span aria-hidden="true">/</span>
           <span className="text-gray-900 font-semibold">{t("brands")}</span>
         </nav>
@@ -50,18 +50,20 @@ export default function BrandsArchiveClient({
         <header className="archive-header">
           <h1>{t("brands")}</h1>
           <p className="archive-intro">
-            FitCoreShop’da taqdim etilgan jahon sport ozuqalari va vitamin
-            brendlari. Kerakli brendni tanlab, barcha original mahsulotlarni
-            ko‘ring.
+            {lang === "ru"
+              ? "Мировые бренды спортивного питания и витаминов в FitCoreShop. Выберите бренд, чтобы увидеть все оригинальные товары и цены."
+              : "FitCoreShop’da taqdim etilgan jahon sport ozuqalari va vitamin brendlari. Kerakli brendni tanlab, barcha original mahsulotlarni ko‘ring."}
           </p>
           <p className="archive-count">
-            {visibleBrands.length} ta brend
+            {lang === "ru"
+              ? `Брендов: ${visibleBrands.length}`
+              : `${visibleBrands.length} ta brend`}
           </p>
         </header>
 
         <div className="brands-grid">
           {visibleBrands.map((b) => (
-            <Link key={b.slug} href={`/brend/${b.slug}`} className="brand-card">
+            <Link key={b.slug} href={href(`/brend/${b.slug}`)} className="brand-card">
               <div className="brand-logo-box">
                 <BrandLogo brand={b.name} />
               </div>

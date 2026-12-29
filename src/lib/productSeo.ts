@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import type { Product } from "@/components/ProductCard";
-import { brandPath, categoryPath } from "@/lib/catalogRoutes";
+import { formatPrice } from "@/lib/formatPrice";
+import type { Language } from "@/lib/languageStore";
+import { localizePath } from "@/lib/localePath";
 import { hasProductImage, isProductAvailable } from "@/lib/productGoals";
 
 export const storefrontOrigin = "https://www.fitcoreshop.uz";
 export const storefrontName = "FitCoreShop";
-export const storefrontTitle = "FITCORESHOP - Original Sport Ozuqalari";
+export const storefrontTitle =
+  "Sport ozuqalari Toshkentda — protein, kreatin, geyner | FitCoreShop";
 export const storefrontDescription =
-  "100% Original Sifat Kafolati. Protein, kreatin, geyner va vitaminlar. O‘zbekiston bo‘ylab yetkazib berish.";
+  "Toshkentda original sport ozuqalari do‘koni: protein, kreatin, geyner, BCAA va vitaminlar narxlari. O‘zbekiston bo‘ylab yetkazib berish.";
+export const storefrontTitleRu =
+  "Спортивное питание в Ташкенте — протеин, креатин, гейнеры | FitCoreShop";
+export const storefrontDescriptionRu =
+  "Магазин оригинального спортивного питания в Ташкенте: цены на протеин, креатин, гейнеры, BCAA и витамины. Доставка по всему Узбекистану.";
 
 export const defaultOgImage = {
   url: "/fitcore-training-banner.webp",
@@ -23,6 +30,15 @@ type SocialImage = {
   alt?: string;
 };
 
+/** Canonical and hreflang links for a page that exists in both languages. */
+export function languageAlternates(path: string, lang: Language) {
+  const url = (target: Language) => `${storefrontOrigin}${localizePath(path, target)}`;
+  return {
+    canonical: url(lang),
+    languages: { uz: url("uz"), ru: url("ru"), "x-default": url("uz") },
+  };
+}
+
 /**
  * Builds consistent Open Graph and Twitter card metadata across pages.
  */
@@ -31,16 +47,18 @@ export function buildSocialMetadata({
   description,
   url,
   images = [defaultOgImage],
+  lang = "uz",
 }: {
   title: string;
   description: string;
   url: string;
   images?: readonly SocialImage[];
+  lang?: Language;
 }): Pick<Metadata, "openGraph" | "twitter"> {
   return {
     openGraph: {
       type: "website",
-      locale: "uz_UZ",
+      locale: lang === "ru" ? "ru_RU" : "uz_UZ",
       siteName: storefrontName,
       title,
       description,
@@ -141,16 +159,8 @@ const featuredProductNames: Readonly<Record<string, readonly [string, string]>> 
   "fd46a6b7-fbdb-444b-92f9-b53f262efb2b": ["1 RULE WHEY ISOLATE 900G", "Rule 1 Whey Isolate 900 g"],
 };
 
-export function productUrl(id: string) {
-  return `${storefrontOrigin}/product/${encodeURIComponent(id)}`;
-}
-
-export function categoryUrl(category?: string | null) {
-  return `${storefrontOrigin}${categoryPath(category)}`;
-}
-
-export function brandUrl(brand: string) {
-  return `${storefrontOrigin}${brandPath(brand)}`;
+export function productUrl(id: string, lang: Language = "uz") {
+  return `${storefrontOrigin}${localizePath(`/product/${encodeURIComponent(id)}`, lang)}`;
 }
 
 export function productDisplayName(product: Product) {
@@ -169,14 +179,54 @@ export function productMetadataName(product: Product) {
   return [name, ...details].join(", ");
 }
 
-export function productDescription(product: Product) {
-  return `${productMetadataName(product)} narxi va mavjudligini FitCoreShop’da ko‘ring. O‘zbekiston bo‘ylab yetkazib berish.`;
+function productText(product: Product, lang: Language) {
+  const [first, second] =
+    lang === "ru"
+      ? [product.description_ru, product.description]
+      : [product.description, product.description_ru];
+  return (first || second || "").trim();
+}
+
+/** First sentence of the "Vazifasi" / "Назначение" line that catalog descriptions share. */
+function productPurpose(product: Product, lang: Language) {
+  const line = productText(product, lang).match(/^(?:Vazifasi|Назначение):\s*(.+)$/m)?.[1];
+  const sentence = line?.match(/^.*?[.!?](?=\s+[A-ZА-ЯЁ‘O]|$)/)?.[0] ?? line ?? "";
+  return sentence.length > 130 ? `${sentence.slice(0, 127).replace(/\s+\S*$/, "")}…` : sentence;
+}
+
+export function productPageTitle(product: Product, lang: Language = "uz") {
+  const name = productMetadataName(product);
+  return lang === "ru"
+    ? `${name} — купить в Ташкенте, цена | ${storefrontName}`
+    : `${name} narxi, Toshkentda sotib olish | ${storefrontName}`;
+}
+
+export function productDescription(product: Product, lang: Language = "uz") {
+  const price = Number(product.price);
+  const hasPrice = Number.isFinite(price) && price > 0;
+  const name = productMetadataName(product);
+  const purpose = productPurpose(product, lang);
+  return (
+    lang === "ru"
+      ? [
+          hasPrice ? `${name}: цена ${formatPrice(price)} сум.` : `${name}.`,
+          purpose,
+          "Доставка по Ташкенту и Узбекистану.",
+        ]
+      : [
+          hasPrice ? `${name} narxi ${formatPrice(price)} so‘m.` : `${name}.`,
+          purpose,
+          "Toshkent va O‘zbekiston bo‘ylab yetkazib berish.",
+        ]
+  )
+    .filter(Boolean)
+    .join(" ");
 }
 
 /**
  * Returns Schema.org Store and WebSite JSON-LD for the storefront homepage.
  */
-export function storefrontStructuredData() {
+export function storefrontStructuredData(lang: Language = "uz") {
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -186,7 +236,7 @@ export function storefrontStructuredData() {
         name: storefrontName,
         url: `${storefrontOrigin}/`,
         image: `${storefrontOrigin}${defaultOgImage.url}`,
-        description: storefrontDescription,
+        description: lang === "ru" ? storefrontDescriptionRu : storefrontDescription,
         areaServed: {
           "@type": "Country",
           name: "Uzbekistan",
@@ -197,7 +247,8 @@ export function storefrontStructuredData() {
         "@id": `${storefrontOrigin}/#website`,
         url: `${storefrontOrigin}/`,
         name: storefrontName,
-        inLanguage: "uz",
+        alternateName: ["Fitcore Shop", "fitcoreshop.uz"],
+        inLanguage: ["uz", "ru"],
         publisher: {
           "@id": `${storefrontOrigin}/#store`,
         },
@@ -206,8 +257,8 @@ export function storefrontStructuredData() {
   };
 }
 
-export function productStructuredData(product: Product) {
-  const url = productUrl(product.id);
+export function productStructuredData(product: Product, lang: Language = "uz") {
+  const url = productUrl(product.id, lang);
   const price = Number(product.price);
   const image = productSeoImageUrl(product);
 
@@ -216,7 +267,7 @@ export function productStructuredData(product: Product) {
     "@type": "Product",
     name: productDisplayName(product),
     url,
-    description: productDescription(product),
+    description: productText(product, lang) || productDescription(product, lang),
     ...(image && { image }),
     ...(product.brand?.trim() && { brand: { "@type": "Brand", name: product.brand.trim() } }),
     ...(Number.isFinite(price) && price > 0 && {
@@ -236,6 +287,18 @@ export type BreadcrumbItem = {
   url: string;
 };
 
+export function breadcrumbStructuredData(breadcrumbs: readonly BreadcrumbItem[]) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: breadcrumbs.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
 /**
  * Returns Schema.org BreadcrumbList + CollectionPage + ItemList JSON-LD for catalog and brand pages.
  */
@@ -245,32 +308,26 @@ export function collectionStructuredData({
   url,
   products,
   breadcrumbs,
+  lang = "uz",
 }: {
   name: string;
   description: string;
   url: string;
   products: Product[];
   breadcrumbs: readonly BreadcrumbItem[];
+  lang?: Language;
 }) {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: breadcrumbs.map((item, index) => ({
-          "@type": "ListItem",
-          position: index + 1,
-          name: item.name,
-          item: item.url,
-        })),
-      },
+      breadcrumbStructuredData(breadcrumbs),
       {
         "@type": "CollectionPage",
         "@id": `${url}#collection`,
         url,
         name,
         description,
-        inLanguage: "uz",
+        inLanguage: lang,
         isPartOf: {
           "@id": `${storefrontOrigin}/#website`,
         },
@@ -280,7 +337,7 @@ export function collectionStructuredData({
           itemListElement: products.slice(0, 100).map((product, index) => ({
             "@type": "ListItem",
             position: index + 1,
-            url: productUrl(product.id),
+            url: productUrl(product.id, lang),
             name: productDisplayName(product),
           })),
         },

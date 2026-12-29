@@ -27,7 +27,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const viewedGaIdRef = useRef<string | null>(null);
-  const { lang, t, tCategory, tSubcategory, tGoal } = useI18n();
+  const { lang, t, href, tCategory, tSubcategory, tGoal } = useI18n();
 
   const items = useCartStore((state) => state.items);
   const addItem = useCartStore((state) => state.addItem);
@@ -128,7 +128,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 text-gray-700">
         <h2 className="text-2xl font-bold mb-2">{t("productNotFound")}</h2>
-        <Link href="/" className="text-blue-600 hover:underline flex items-center gap-1 text-sm font-semibold">
+        <Link href={href("/")} className="text-blue-600 hover:underline flex items-center gap-1 text-sm font-semibold">
           <ArrowLeft size={16} /> {t("backToHome")}
         </Link>
       </div>
@@ -147,7 +147,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
     <div className="detail-page min-h-screen bg-gray-50 text-gray-800">
       <header className="detail-header bg-white border-b sticky top-0 z-20">
         <div className="detail-header-row max-w-6xl mx-auto">
-          <Link href="/" scroll={false} aria-label={t("back")} className="detail-back">
+          <Link href={href("/")} scroll={false} aria-label={t("back")} className="detail-back">
             <ArrowLeft size={20} /> <span>{t("back")}</span>
           </Link>
           <span className="text-xl font-black text-blue-600">
@@ -160,13 +160,13 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
 
       <main className="detail-content max-w-6xl mx-auto px-4 py-10">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-gray-500 mb-4">
-          <Link href="/" className="hover:underline">{t("home")}</Link>
+          <Link href={href("/")} className="hover:underline">{t("home")}</Link>
           <span aria-hidden="true">/</span>
-          <Link href="/katalog" className="hover:underline">{t("catalog")}</Link>
+          <Link href={href("/katalog")} className="hover:underline">{t("catalog")}</Link>
           {categoryHref && product.category && (
             <>
               <span aria-hidden="true">/</span>
-              <Link href={categoryHref} className="hover:underline">{tCategory(product.category)}</Link>
+              <Link href={href(categoryHref)} className="hover:underline">{tCategory(product.category)}</Link>
             </>
           )}
           <span aria-hidden="true">/</span>
@@ -174,7 +174,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
         </nav>
         <div className="detail-card relative bg-white rounded-2xl border border-gray-200 p-6 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-10 shadow-xs">
           <Link
-            href="/"
+            href={href("/")}
             scroll={false}
             aria-label={t("closeProduct")}
             title={t("closeProduct")}
@@ -198,7 +198,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
               <div className="flex flex-wrap items-center gap-2 mb-2 pr-12">
                 {product.brand && (
                   <Link
-                    href={brandPath(product.brand)}
+                    href={href(brandPath(product.brand))}
                     className="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-0.5 rounded-full hover:underline"
                   >
                     {product.brand}
@@ -212,7 +212,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct: Prod
                 {product.category && (
                   categoryHref ? (
                     <Link
-                      href={categoryHref}
+                      href={href(categoryHref)}
                       className="bg-zinc-100 text-zinc-700 text-xs font-bold px-2.5 py-0.5 rounded-full hover:underline"
                     >
                       {tCategory(product.category)}

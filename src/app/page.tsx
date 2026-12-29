@@ -1,42 +1,10 @@
-import type { Metadata } from "next";
-import {
-  buildSocialMetadata,
-  defaultOgImage,
-  serializeJsonLd,
-  storefrontDescription,
-  storefrontOrigin,
-  storefrontStructuredData,
-  storefrontTitle,
-} from "@/lib/productSeo";
-import { loadStoreProducts } from "@/lib/storeCatalogServer";
-import StorefrontClient from "./StorefrontClient";
+import { HomeView, homeMetadata } from "@/views/homePage";
 
 // Served from the CDN; product changes expire it through the catalog cache tag.
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: storefrontTitle,
-  description: storefrontDescription,
-  alternates: { canonical: `${storefrontOrigin}/` },
-  ...buildSocialMetadata({
-    title: storefrontTitle,
-    description: storefrontDescription,
-    url: `${storefrontOrigin}/`,
-    images: [{ ...defaultOgImage }],
-  }),
-};
+export const metadata = homeMetadata("uz");
 
-export default async function Home() {
-  const initialProducts = await loadStoreProducts();
-  const schema = serializeJsonLd(storefrontStructuredData());
-
-  return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: schema }}
-      />
-      <StorefrontClient initialProducts={initialProducts} />
-    </>
-  );
+export default function Home() {
+  return <HomeView lang="uz" />;
 }

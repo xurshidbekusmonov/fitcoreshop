@@ -54,7 +54,7 @@ export const translations = {
     goalHealth: "Kundalik salomatlik",
 
     // Catalog & Filters
-    sportsNutrition: "Sport ozuqalari",
+    sportsNutrition: "Toshkentda sport ozuqalari",
     loadingCatalog: "Katalog yuklanmoqda…",
     productsCount: "ta mahsulot",
     filterBtn: "Filtr",
@@ -240,7 +240,7 @@ export const translations = {
     goalHealth: "Здоровье на каждый день",
 
     // Catalog & Filters
-    sportsNutrition: "Спортивное питание",
+    sportsNutrition: "Спортивное питание в Ташкенте",
     loadingCatalog: "Каталог загружается…",
     productsCount: "товаров",
     filterBtn: "Фильтр",

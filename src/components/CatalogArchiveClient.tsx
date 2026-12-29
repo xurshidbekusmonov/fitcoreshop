@@ -14,6 +14,7 @@ import {
   isProductAvailable,
   productGoal,
 } from "@/lib/productGoals";
+import type { GuideItem } from "@/lib/categorySeo";
 import { useI18n } from "@/lib/useI18n";
 
 export type ArchiveLinkPill = {
@@ -31,18 +32,19 @@ export default function CatalogArchiveClient({
   categoryLinks = [],
   brandLinks = [],
   subcategories = [],
+  guide = [],
 }: {
   heading: string;
   intro: string;
-  canonicalPath: string;
   breadcrumbs: { label: string; href?: string }[];
   products: Product[];
   brandName?: string;
   categoryLinks?: ArchiveLinkPill[];
   brandLinks?: ArchiveLinkPill[];
   subcategories?: string[];
+  guide?: GuideItem[];
 }) {
-  const { t, tSubcategory } = useI18n();
+  const { t, href, tSubcategory } = useI18n();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSubcategory, setSelectedSubcategory] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
@@ -90,7 +92,7 @@ export default function CatalogArchiveClient({
             <span key={`${crumb.label}-${idx}`} className="inline-flex items-center gap-2">
               {idx > 0 && <span aria-hidden="true">/</span>}
               {crumb.href ? (
-                <Link href={crumb.href}>{crumb.label}</Link>
+                <Link href={href(crumb.href)}>{crumb.label}</Link>
               ) : (
                 <span className="text-gray-900 font-semibold">{crumb.label}</span>
               )}
@@ -120,7 +122,7 @@ export default function CatalogArchiveClient({
             {categoryLinks.map((pill) => (
               <Link
                 key={pill.href}
-                href={pill.href}
+                href={href(pill.href)}
                 className={`archive-pill${pill.active ? " is-active" : ""}`}
               >
                 {pill.label}
@@ -156,7 +158,7 @@ export default function CatalogArchiveClient({
         {brandLinks.length > 0 && (
           <nav className="archive-pills" aria-label={t("brands")}>
             {brandLinks.map((pill) => (
-              <Link key={pill.href} href={pill.href} className="archive-pill">
+              <Link key={pill.href} href={href(pill.href)} className="archive-pill">
                 {pill.label}
               </Link>
             ))}
@@ -209,6 +211,17 @@ export default function CatalogArchiveClient({
               <ProductCard key={product.id} item={product} />
             ))}
           </div>
+        )}
+
+        {guide.length > 0 && (
+          <section className="archive-guide">
+            {guide.map((item) => (
+              <div key={item.question}>
+                <h2>{item.question}</h2>
+                <p>{item.answer}</p>
+              </div>
+            ))}
+          </section>
         )}
       </main>
 
