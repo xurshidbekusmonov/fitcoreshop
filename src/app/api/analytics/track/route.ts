@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStoreDatabase } from "@/lib/storeDatabase";
 import { isSameOrigin } from "@/lib/sameOrigin";
 import { isRecord, readStoreId } from "@/lib/storeInput";
+import { TRAFFIC_SOURCE_PATTERN } from "@/lib/trafficSource";
 
 const SAFE_ID_PATTERN = /^[a-zA-Z0-9_-]{8,64}$/;
 
@@ -24,6 +25,7 @@ export async function POST(request: NextRequest) {
     resultsCount,
     productId,
     productTitle,
+    source,
   } = body;
 
   if (
@@ -41,6 +43,11 @@ export async function POST(request: NextRequest) {
   const cleanSessionId =
     typeof sessionId === "string" && SAFE_ID_PATTERN.test(sessionId)
       ? sessionId
+      : null;
+
+  const cleanSource =
+    typeof source === "string" && TRAFFIC_SOURCE_PATTERN.test(source)
+      ? source
       : null;
 
   const cleanPath =
@@ -109,6 +116,7 @@ export async function POST(request: NextRequest) {
     results_count: cleanResults,
     product_id: cleanProductId,
     product_title: cleanProductTitle,
+    source: cleanSource,
   });
 
   if (error) {

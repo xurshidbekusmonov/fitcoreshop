@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  Globe,
   RefreshCw,
   Search,
   ShoppingBag,
@@ -45,11 +46,27 @@ type AnalyticsResponse = {
     views: number;
     uniqueUsers: number;
   }[];
+  sources: { source: string; visitors: number; productViewers: number }[];
+  visitorsWithoutSource: number;
   calendarMonth: {
     date: string;
     visitors: number;
     events: number;
   }[];
+};
+
+const SOURCE_LABELS: Record<string, string> = {
+  google: "Google qidiruvi",
+  "google-ads": "Google reklama",
+  yandex: "Yandex",
+  bing: "Bing",
+  instagram: "Instagram",
+  telegram: "Telegram",
+  facebook: "Facebook",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  direct: "To‘g‘ridan-to‘g‘ri / aniqlanmagan",
+  internal: "Sayt ichidan (yangi oynada)",
 };
 
 const UZ_MONTHS = [
@@ -493,6 +510,53 @@ export default function AdminAnalyticsPanel() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Traffic sources */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="p-4 border-b">
+          <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+            <Globe size={16} className="text-blue-600" /> Odamlar qayerdan kirdi
+          </h3>
+        </div>
+        {!data?.sources?.length ? (
+          <div className="p-10 text-center text-xs text-gray-400">
+            Tanlangan sanalarda tashrif manbasi hali qayd etilmagan.
+          </div>
+        ) : (
+          <div className="overflow-x-auto max-h-96">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-gray-50 text-gray-500 border-b sticky top-0">
+                <tr>
+                  <th className="p-3">Manba</th>
+                  <th className="p-3 text-right">Odamlar</th>
+                  <th className="p-3 text-right">Tovar ko‘rgan</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {data.sources.map((s) => (
+                  <tr key={s.source} className="hover:bg-gray-50">
+                    <td className="p-3 font-semibold text-gray-900">
+                      {SOURCE_LABELS[s.source] ?? s.source}
+                    </td>
+                    <td className="p-3 text-right font-bold text-blue-700">
+                      {s.visitors}
+                    </td>
+                    <td className="p-3 text-right text-gray-600">
+                      {s.productViewers}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {!!data?.visitorsWithoutSource && (
+          <p className="px-4 py-2.5 border-t text-[11px] text-gray-500">
+            Yana {data.visitorsWithoutSource} odamning manbasi yozilmagan
+            (kuzatuv yoqilishidan oldingi tashriflar).
+          </p>
+        )}
       </div>
 
       {/* Searches and Product Views Reports */}

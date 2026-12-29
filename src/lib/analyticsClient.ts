@@ -1,7 +1,10 @@
 "use client";
 
+import { detectTrafficSource } from "@/lib/trafficSource";
+
 const VISITOR_KEY = "fitcore_visitor_id";
 const SESSION_KEY = "fitcore_session_id";
+const SOURCE_KEY = "fitcore_visit_source";
 const PURCHASED_TX_KEY = "fitcore_ga_purchased_tx";
 
 export type GaEcommerceProduct = {
@@ -106,6 +109,27 @@ function getSessionId(): string | null {
   }
 }
 
+/** The source is fixed at the first event of a session, before in-site navigation. */
+function getVisitSource(): string {
+  const detect = () =>
+    detectTrafficSource({
+      search: window.location.search,
+      referrer: document.referrer,
+      userAgent: navigator.userAgent,
+      currentHost: window.location.hostname,
+    });
+  try {
+    let source = sessionStorage.getItem(SOURCE_KEY);
+    if (!source) {
+      source = detect();
+      sessionStorage.setItem(SOURCE_KEY, source);
+    }
+    return source;
+  } catch {
+    return detect();
+  }
+}
+
 function sendEvent(payload: Record<string, unknown>) {
   if (!isStorefrontAnalyticsEnabled()) return;
 
@@ -120,6 +144,7 @@ function sendEvent(payload: Record<string, unknown>) {
       ...payload,
       visitorId,
       sessionId,
+      source: getVisitSource(),
       path: window.location.pathname,
     }),
     keepalive: true,

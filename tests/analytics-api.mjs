@@ -2,6 +2,35 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
+import { detectTrafficSource } from "../src/lib/trafficSource.ts";
+
+for (const [expected, visit] of [
+  ["google", { referrer: "https://www.google.com/" }],
+  ["google", { referrer: "https://www.google.co.uz/" }],
+  ["mail.google.com", { referrer: "https://mail.google.com/" }],
+  ["google-ads", { search: "?gclid=abc", referrer: "https://www.google.com/" }],
+  ["yandex", { referrer: "https://yandex.uz/search/" }],
+  ["instagram", { referrer: "https://l.instagram.com/?u=secret" }],
+  ["instagram", { userAgent: "Mozilla/5.0 (iPhone) Instagram 350.0" }],
+  ["telegram", { search: "?utm_source=TG", referrer: "https://www.google.com/" }],
+  ["telegram", { referrer: "android-app://org.telegram.messenger/" }],
+  ["prom.uz", { referrer: "https://www.prom.uz/x?token=1" }],
+  ["internal", { referrer: "https://fitcoreshop.uz/katalog" }],
+  ["direct", {}],
+  ["direct", { search: "?utm_source=%3Cscript%3E" }],
+]) {
+  assert.equal(
+    detectTrafficSource({
+      search: "",
+      referrer: "",
+      userAgent: "Mozilla/5.0",
+      currentHost: "www.fitcoreshop.uz",
+      ...visit,
+    }),
+    expected,
+    JSON.stringify(visit),
+  );
+}
 
 const events = [];
 const orders = [{ id: 1, total_amount: 450000, created_at: "2026-11-27T10:00:00.000Z" }];
@@ -108,6 +137,7 @@ const database = createServer(async (request, response) => {
           visitorId: "visitor_1111",
           sessionId: "session_1111",
           path: "/",
+          source: "google",
         })
       ).status,
       201,
@@ -132,6 +162,7 @@ const database = createServer(async (request, response) => {
           sessionId: "session_2222",
           productId: "17",
           productTitle: "ON Creatine 300g",
+          source: "https://evil.invalid/?q=<b>",
         })
       ).status,
       201,
@@ -162,6 +193,11 @@ const database = createServer(async (request, response) => {
     assert.equal(report.summary.ordersCount, 1);
     assert.equal(report.searches[0].query, "Kreatin");
     assert.equal(report.products[0].title, "ON Creatine 300g");
+    assert.deepEqual(report.sources, [
+      { source: "google", visitors: 1, productViewers: 0 },
+    ]);
+    assert.equal(report.visitorsWithoutSource, 1);
+    assert.equal(events.at(-1).source, null);
 
     console.log("Passed: analytics tracking, privacy guards, and calendar aggregation.");
   } catch (e) {

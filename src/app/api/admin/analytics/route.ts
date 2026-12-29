@@ -33,6 +33,7 @@ type EventRow = {
   results_count: number | null;
   product_id: string | null;
   product_title: string | null;
+  source: string | null;
   created_at: string;
 };
 
@@ -78,7 +79,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await access.database
       .from("site_events")
       .select(
-        "event_type, visitor_id, session_id, search_query, results_count, product_id, product_title, created_at",
+        "event_type, visitor_id, session_id, search_query, results_count, product_id, product_title, source, created_at",
       )
       .gte("created_at", queryStart)
       .lte("created_at", queryEnd)
@@ -175,12 +176,29 @@ export async function GET(request: NextRequest) {
     }
   >();
 
+  const sourceMap = new Map<
+    string,
+    { visitors: Set<string>; productViewers: Set<string> }
+  >();
+  const visitorsWithSource = new Set<string>();
+
   for (const ev of events) {
     const day = toTashkentDateString(new Date(ev.created_at));
     if (day < from || day > to) continue;
 
     visitorsAll.add(ev.visitor_id);
     if (ev.session_id) sessionsAll.add(ev.session_id);
+
+    if (ev.source) {
+      let entry = sourceMap.get(ev.source);
+      if (!entry) {
+        entry = { visitors: new Set(), productViewers: new Set() };
+        sourceMap.set(ev.source, entry);
+      }
+      entry.visitors.add(ev.visitor_id);
+      if (ev.event_type === "product_view") entry.productViewers.add(ev.visitor_id);
+      visitorsWithSource.add(ev.visitor_id);
+    }
 
     let dayBucket = dailyMap.get(day);
     if (!dayBucket) {
@@ -272,6 +290,15 @@ export async function GET(request: NextRequest) {
     .sort((a, b) => b.views - a.views || b.uniqueUsers - a.uniqueUsers)
     .slice(0, 100);
 
+  const sources = [...sourceMap.entries()]
+    .map(([source, s]) => ({
+      source,
+      visitors: s.visitors.size,
+      productViewers: s.productViewers.size,
+    }))
+    .sort((a, b) => b.visitors - a.visitors)
+    .slice(0, 50);
+
   const calendarMonth = [...monthDaysMap.entries()].map(([date, m]) => ({
     date,
     visitors: m.visitors.size,
@@ -294,6 +321,8 @@ export async function GET(request: NextRequest) {
     daily,
     searches,
     products,
+    sources,
+    visitorsWithoutSource: visitorsAll.size - visitorsWithSource.size,
     calendarMonth,
   });
 }
