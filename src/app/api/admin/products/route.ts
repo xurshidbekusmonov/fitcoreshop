@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { adminJson, requireAdminDatabase } from "@/lib/adminDatabase";
+import { expireStoreProducts } from "@/lib/storeCatalogServer";
 import { isRecord, readStoreId } from "@/lib/storeInput";
 
 const shortTextFields = [
@@ -158,6 +159,7 @@ export async function POST(request: NextRequest) {
     return adminJson({ error: "Mahsulotni saqlab bo‘lmadi." }, 500);
   }
   if (!data) return adminJson({ error: "Mahsulot topilmadi." }, 404);
+  expireStoreProducts();
   return adminJson({ success: true });
 }
 
@@ -178,5 +180,6 @@ export async function DELETE(request: NextRequest) {
     console.error("Admin product delete failed", error.code);
     return adminJson({ error: "Mahsulotni o‘chirib bo‘lmadi." }, 500);
   }
+  expireStoreProducts();
   return adminJson({ success: true });
 }

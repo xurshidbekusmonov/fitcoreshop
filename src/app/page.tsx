@@ -11,7 +11,8 @@ import {
 import { loadStoreProducts } from "@/lib/storeCatalogServer";
 import StorefrontClient from "./StorefrontClient";
 
-export const dynamic = "force-dynamic";
+// Served from the CDN; product changes expire it through the catalog cache tag.
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: storefrontTitle,

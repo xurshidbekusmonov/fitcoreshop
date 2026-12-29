@@ -12,6 +12,7 @@ import {
   subcategoriesForCategory,
 } from "@/lib/productGoals";
 import { brandPath, categoryPath } from "@/lib/catalogRoutes";
+import { CATALOG_COLUMNS } from "@/lib/catalogColumns";
 import { supabase } from "@/lib/supabase";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
@@ -131,7 +132,7 @@ export default function StorefrontClient({
     } else {
       supabase
         .from("products")
-        .select("*")
+        .select(CATALOG_COLUMNS)
         .then(({ data, error }) => {
           if (!active) return;
           if (error) {
@@ -149,9 +150,13 @@ export default function StorefrontClient({
         if (!active || !res?.changed) return;
         supabase
           .from("products")
-          .select("*")
+          .select("id,price,old_price,stock,in_stock")
           .then(({ data }) => {
-            if (active && data) setProducts(data);
+            if (!active || !data) return;
+            const latest = new Map(data.map((row) => [String(row.id), row]));
+            setProducts((current) =>
+              current.map((p) => ({ ...p, ...latest.get(String(p.id)), id: p.id })),
+            );
           });
       })
       .catch(() => {});

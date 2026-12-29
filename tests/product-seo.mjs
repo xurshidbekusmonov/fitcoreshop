@@ -111,6 +111,8 @@ try {
   assert.ok(homeHtml.includes('href="/katalog/geynerlar"'), "SSR homepage missing /katalog/geynerlar link");
   assert.ok(homeHtml.includes('href="/brend"'), "SSR homepage missing /brend link");
   assert.ok(homeHtml.includes('href="/brend/optimum-nutrition"'), "SSR homepage missing /brend/optimum-nutrition link");
+  assert.ok(!homeHtml.includes(tinyPngBase64), "Homepage must not inline base64 product images");
+  assert.ok(homeHtml.includes(`/product/${dataUriId}/image?v=`), "Homepage missing image endpoint URL");
   const homeJson = homeHtml.match(/<script type="application\/ld\+json">([^<]*)<\/script>/);
   assert.ok(homeJson, "Homepage structured data missing");
   const homeSchema = JSON.parse(homeJson[1]);

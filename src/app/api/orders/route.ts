@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { getStoreDatabase } from "@/lib/storeDatabase";
 import { isRecord, readStoreId, uuidPattern } from "@/lib/storeInput";
 import { isSameOrigin } from "@/lib/sameOrigin";
+import { expireStoreProducts } from "@/lib/storeCatalogServer";
 import { createBillzOrderReservation } from "@/lib/billz";
 import {
   calculateOrderPricing,
@@ -243,6 +244,7 @@ export async function POST(request: NextRequest) {
       .update({ stock: upd.nextStock, in_stock: upd.nextStock > 0 })
       .eq("id", upd.id);
   }
+  if (stockUpdates.length > 0) expireStoreProducts();
 
   const orderId = String(saved.id);
   const amount = pricing.totalAmount.toLocaleString("uz-UZ");

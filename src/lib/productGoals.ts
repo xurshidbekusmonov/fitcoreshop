@@ -105,7 +105,8 @@ export function hasProductImage(imageUrl?: string | null): boolean {
   return (
     url.startsWith("https://") ||
     url.startsWith("http://") ||
-    url.startsWith("data:image/")
+    url.startsWith("data:image/") ||
+    /^\/product\/[^/]+\/image(\?|$)/.test(url)
   );
 }
 
